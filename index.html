@@ -5,570 +5,636 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Poké-Master Console</title>
     
-    <!-- Configuración PWA -->
     <meta name="theme-color" content="#0f172a">
-    <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <link rel="icon" type="image/png" href="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/poke-ball.png">
 
+    <!-- Librerías -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
     
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Roboto:wght@300;400;700&display=swap');
         @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700&display=swap');
 
-        :root { 
-            --poke-red: #ef4444; 
-            --bg-base: #0f172a;
-            
-            /* Variables de Tema (Por defecto Oscuro) */
-            --text-main: #ffffff;
-            --text-sub: #94a3b8;
-            --card-bg: rgba(15, 23, 42, 0.6);
-            --card-border: rgba(255, 255, 255, 0.1);
-            --input-bg: rgba(15, 23, 42, 0.8);
-            --nav-bg: rgba(15, 23, 42, 0.95);
-        }
-
-        /* TEMA CLARO */
-        body.light-mode {
-            --bg-base: #f8fafc;
-            --text-main: #1e293b;
-            --text-sub: #475569;
-            --card-bg: rgba(255, 255, 255, 0.75);
-            --card-border: rgba(0, 0, 0, 0.1);
-            --input-bg: rgba(255, 255, 255, 0.9);
-            --nav-bg: rgba(255, 255, 255, 0.95);
-        }
-
+        :root { --bg-base: #0f172a; --poke-red: #ef4444; }
         body { 
-            font-family: 'Roboto', 'Noto Sans JP', sans-serif; 
+            font-family: 'Roboto', sans-serif; 
             background-color: var(--bg-base); 
-            color: var(--text-main); 
+            color: white; 
             min-height: 100vh; 
-            overflow-x: hidden; 
-            touch-action: manipulation; 
-            transition: color 0.3s ease, background 0.3s ease;
-            padding-bottom: 120px; 
+            padding-bottom: 110px;
+            overflow-x: hidden;
+            user-select: none;
         }
 
-        /* --- FONDOS INMERSIVOS 3D --- */
-        #scene-container {
-            position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -5;
-            overflow: hidden;
-            background: var(--bg-base);
-            perspective: 1000px; 
-        }
-
-        #bg-gradient {
-            position: absolute; top: -10%; left: -10%; width: 120%; height: 120%;
-            transition: background 1.5s ease;
-            z-index: 1;
-        }
-
-        #terrain-grid {
-            position: absolute; bottom: -50%; left: -50%; width: 200%; height: 100%;
-            background-image: 
-                linear-gradient(var(--card-border) 1px, transparent 1px),
-                linear-gradient(90deg, var(--card-border) 1px, transparent 1px);
-            background-size: 40px 40px;
-            transform: rotateX(60deg) translateY(0);
-            transform-origin: 50% 0%;
-            animation: moveGrid 20s linear infinite;
-            z-index: 2;
-            mask-image: linear-gradient(to top, rgba(0,0,0,1) 0%, rgba(0,0,0,0) 60%);
-            -webkit-mask-image: linear-gradient(to top, rgba(0,0,0,1) 0%, rgba(0,0,0,0) 60%);
-        }
-        @keyframes moveGrid { 0% { transform: rotateX(60deg) translateY(0); } 100% { transform: rotateX(60deg) translateY(40px); } }
-
-        #particles-layer {
-            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
-            z-index: 3; pointer-events: none;
-        }
-
-        /* Estilos Base por Tipo */
-        .bg-default { background: radial-gradient(circle at 50% 30%, #1e293b, #0f172a); }
-        body.light-mode .bg-default { background: radial-gradient(circle at 50% 30%, #e2e8f0, #cbd5e1); }
-        .bg-fire { background: radial-gradient(circle at 50% 80%, #991b1b, #450a0a 60%, #0f172a); }
-        body.light-mode .bg-fire { background: radial-gradient(circle at 50% 80%, #fca5a5, #f87171 60%, #ef4444); }
-        .bg-water { background: linear-gradient(to top, #0c4a6e, #0284c7 120%); }
-        body.light-mode .bg-water { background: linear-gradient(to top, #bae6fd, #7dd3fc 120%); }
-        .bg-grass { background: radial-gradient(circle at 50% 0%, #dcfce7 0%, #166534 40%, #064e3b 80%); }
-        body.light-mode .bg-grass { background: radial-gradient(circle at 50% 0%, #dcfce7 0%, #86efac 40%, #4ade80 80%); }
-        .bg-electric { background: radial-gradient(circle at 50% 50%, #422006, #a16207, #0f172a); }
-        .bg-ice { background: linear-gradient(135deg, #eff6ff 0%, #60a5fa 50%, #1e3a8a 100%); }
-        .bg-psychic { background: radial-gradient(circle at center, #f0abfc, #a855f7, #4c1d95); }
-        .bg-poison { background: radial-gradient(circle at 80% 20%, #d8b4fe, #7e22ce, #3b0764); }
-        .bg-bug { background: linear-gradient(to bottom, #84cc16, #3f6212, #0f172a); }
-        .bg-rock { background: linear-gradient(to bottom, #78716c, #44403c, #1c1917); }
-        .bg-ghost { background: radial-gradient(circle at 50% 90%, #6366f1, #312e81, #020617); }
-        .bg-fairy { background: radial-gradient(circle at center, #fbcfe8, #db2777, #831843); }
-        .bg-steel { background: linear-gradient(160deg, #e2e8f0, #64748b, #1e293b); }
-        .bg-dragon { background: linear-gradient(to bottom, #4f46e5, #312e81, #1e1b4b); }
-        .bg-ground { background: linear-gradient(to top, #78350f, #b45309, #0f172a); }
-        .bg-flying { background: linear-gradient(to bottom, #bae6fd, #38bdf8, #0ea5e9); }
+        #scene-container { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -5; overflow: hidden; background: #0f172a; perspective: 1000px; }
+        #bg-gradient { position: absolute; top: -10%; left: -10%; width: 120%; height: 120%; transition: background 1.5s ease, transform 0.2s ease-out; z-index: 1; background: radial-gradient(circle at 50% 30%, #1e293b, #0f172a); }
+        #particles-layer { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 3; pointer-events: none; }
+        
+        .glass-card { background: rgba(15, 23, 42, 0.85); backdrop-filter: blur(16px); border: 1px solid rgba(255,255,255,0.15); border-radius: 1.5rem; }
+        .header-font { font-family: 'Orbitron', sans-serif; }
+        
+        .nav-fixed { position: fixed; bottom: 0; left: 0; right: 0; height: 80px; background: rgba(15, 23, 42, 0.98); border-top: 1px solid rgba(255,255,255,0.1); z-index: 9999; display: flex; justify-content: space-around; padding-bottom: 15px; backdrop-filter: blur(10px); }
+        .nav-btn { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #64748b; transition: 0.2s; }
+        .nav-btn.active { color: #ef4444; transform: translateY(-4px); }
+        .nav-btn span { font-size: 9px; font-weight: 700; margin-top: 2px; text-transform: uppercase; }
+        
+        .type-badge { padding: 3px 8px; border-radius: 6px; font-size: 10px; font-weight: bold; text-transform: uppercase; margin: 2px; text-shadow: 1px 1px 2px rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.2); }
+        .loading-spinner { border: 3px solid rgba(255,255,255,0.1); border-left-color: #ef4444; border-radius: 50%; width: 40px; height: 40px; animation: spin 1s infinite linear; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .animate-float { animation: float 3s ease-in-out infinite; }
+        @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
 
         /* Partículas */
-        .particle { position: absolute; pointer-events: none; border-radius: 50%; will-change: transform, opacity; }
-        .p-ember { background: #fdba74; box-shadow: 0 0 15px #ea580c; animation: floatUpRandom 4s infinite linear; }
-        .p-bubble { background: radial-gradient(rgba(255,255,255,0.4), rgba(255,255,255,0)); border: 1px solid rgba(255,255,255,0.2); animation: floatUpWobble 8s infinite ease-in-out; }
-        .p-leaf { background: #4ade80; border-radius: 2px 20px; animation: fallSpin 6s infinite linear; }
+        .particle { position: absolute; pointer-events: none; border-radius: 50%; }
+        .p-ember { background: #fdba74; box-shadow: 0 0 10px #ea580c; animation: floatUp 5s infinite linear; }
+        .p-bubble { border: 1px solid rgba(255,255,255,0.3); background: rgba(255,255,255,0.1); animation: floatUpWobble 8s infinite ease-in-out; }
+        .p-leaf { background: #4ade80; border-radius: 0 50% 0 50%; animation: fallSpin 7s infinite linear; }
         .p-snow { background: white; box-shadow: 0 0 5px white; animation: fallSimple 4s infinite linear; }
-        .p-orb { background: radial-gradient(circle, rgba(255,255,255,0.9), transparent 70%); animation: pulseMove 5s infinite alternate; }
-        .p-cloud { background: rgba(255,255,255,0.2); border-radius: 50%; filter: blur(20px); animation: driftRight 20s infinite linear; }
+        .p-spark { width: 2px; height: 15px; background: #fde047; box-shadow: 0 0 8px #facc15; animation: flash 0.5s infinite alternate; }
+        
+        @keyframes floatUp { 0% { bottom: -10px; opacity: 1; } 100% { bottom: 100%; opacity: 0; } }
+        @keyframes floatUpWobble { 0% { bottom: -10%; transform: translateX(0); } 50% { transform: translateX(20px); } 100% { bottom: 100%; transform: translateX(-20px); } }
+        @keyframes fallSpin { 0% { top: -10%; transform: rotate(0deg); } 100% { top: 100%; transform: rotate(360deg); } }
+        @keyframes fallSimple { 0% { top: -10%; opacity: 0.8; } 100% { top: 100%; opacity: 0; } }
+        @keyframes flash { from { opacity: 0.2; } to { opacity: 1; } }
 
-        @keyframes floatUpRandom { 0% { bottom: -10px; transform: translateX(0); opacity: 1; } 100% { bottom: 110%; transform: translateX(var(--drift)); opacity: 0; } }
-        @keyframes floatUpWobble { 0% { bottom: -10%; transform: translateX(0); } 50% { transform: translateX(20px); } 100% { bottom: 110%; transform: translateX(-20px); } }
-        @keyframes fallSpin { 0% { top: -10%; transform: rotate(0deg) translateX(0); } 100% { top: 110%; transform: rotate(360deg) translateX(50px); } }
-        @keyframes fallSimple { 0% { top: -10%; opacity: 0.8; } 100% { top: 110%; opacity: 0; } }
-        @keyframes pulseMove { 0% { transform: scale(1) translate(0,0); opacity: 0.3; } 100% { transform: scale(1.5) translate(20px, -20px); opacity: 0; } }
-        @keyframes driftRight { from { left: -20%; } to { left: 120%; } }
+        /* Colores dinámicos */
+        .bg-fire { background: linear-gradient(to top, #7f1d1d, #0f172a); }
+        .bg-water { background: linear-gradient(to top, #0c4a6e, #0f172a); }
+        .bg-grass { background: linear-gradient(to top, #14532d, #0f172a); }
+        .bg-electric { background: radial-gradient(circle, #713f12, #0f172a); }
+        .bg-psychic { background: radial-gradient(circle, #701a75, #0f172a); }
+        
+        .dynamic-btn { transition: all 0.3s; border: 1px solid rgba(255,255,255,0.2); }
+        .dynamic-btn:active { transform: scale(0.95); }
 
-        /* UI Styles */
-        .header-font { font-family: 'Orbitron', sans-serif; }
-        .glass-card { background: var(--card-bg); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border: 1px solid var(--card-border); border-radius: 1.5rem; box-shadow: 0 10px 40px -10px rgba(0, 0, 0, 0.1); transition: background 0.3s, border-color 0.3s; }
-        .type-badge { padding: 4px 12px; border-radius: 20px; text-transform: uppercase; font-size: 0.7rem; font-weight: bold; display: inline-block; margin: 2px; color: white; text-shadow: 1px 1px 2px rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.3); box-shadow: 0 2px 5px rgba(0,0,0,0.2); cursor: pointer; }
-        .stat-bar { height: 8px; border-radius: 4px; background: rgba(128,128,128,0.2); overflow: hidden; }
-        .stat-fill { height: 100%; transition: width 1s ease-out; }
-        .nav-btn { transition: all 0.3s; display: flex; flex-direction: column; align-items: center; justify-content: center; width: 100%; height: 100%; color: var(--text-sub); }
-        .nav-btn i { font-size: 1.2rem; margin-bottom: 2px; }
-        .nav-btn span { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; opacity: 0.7; }
-        .nav-btn.active { color: var(--poke-red); transform: translateY(-4px); }
-        .nav-btn.active span { opacity: 1; }
-        .nav-btn:hover { color: var(--text-main); }
-        .captured-badge { background: linear-gradient(45deg, #fbbf24, #f59e0b); color: #1e293b; padding: 2px 10px; border-radius: 10px; font-size: 0.6rem; font-weight: 900; text-transform: uppercase; box-shadow: 0 0 15px rgba(251, 191, 36, 0.6); }
-        .loading-spinner { border: 4px solid rgba(128, 128, 128, 0.1); border-left-color: var(--poke-red); border-radius: 50%; width: 50px; height: 50px; animation: spin 1s linear infinite; }
-        @keyframes spin { to { transform: rotate(360deg); } }
-        ::-webkit-scrollbar { width: 4px; } ::-webkit-scrollbar-track { background: transparent; } ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 10px; }
-        .text-theme-main { color: var(--text-main); }
-        .text-theme-sub { color: var(--text-sub); }
-        .colored-btn { transition: all 0.3s ease; border: 1px solid rgba(255,255,255,0.2); }
-        .colored-btn:hover { filter: brightness(1.2); transform: scale(1.02); }
-        .colored-btn:active { transform: scale(0.98); }
-        .variety-btn { transition: all 0.2s; cursor: pointer; border: 1px solid rgba(255,255,255,0.2); padding: 4px 10px; border-radius: 20px; font-size: 9px; font-weight: bold; background: rgba(0,0,0,0.3); color: #ddd; }
-        .variety-btn:hover { background: rgba(255,255,255,0.1); border-color: white; color: white; transform: scale(1.05); }
-        body.light-mode .text-white { color: #1e293b; }
+        /* Tema Claro */
+        body.light-mode { --bg-base: #f8fafc; color: #1e293b; }
+        body.light-mode .glass-card { background: rgba(255,255,255,0.85); border: 1px solid rgba(0,0,0,0.1); color: #1e293b; }
+        body.light-mode .nav-fixed { background: rgba(255,255,255,0.98); border-top: 1px solid rgba(0,0,0,0.1); }
         body.light-mode .text-gray-400 { color: #64748b; }
-        body.light-mode .text-slate-300 { color: #475569; }
-        body.light-mode .text-slate-500 { color: #64748b; }
-        body.light-mode .variety-btn { background: rgba(255,255,255,0.5); color: #333; border-color: #ccc; }
-        body.light-mode .bg-red-600.text-white, body.light-mode .bg-blue-600.text-white, body.light-mode .bg-green-600.text-white, body.light-mode .type-badge { color: white !important; }
+        body.light-mode .text-gray-300 { color: #475569; }
+        body.light-mode .text-white { color: #1e293b; }
+        body.light-mode .nav-btn span { color: #64748b; }
+        body.light-mode .nav-btn.active span { color: #ef4444; }
+        body.light-mode .bg-green-600, body.light-mode .bg-red-600, body.light-mode .bg-blue-600, body.light-mode .bg-purple-600, body.light-mode .type-badge, body.light-mode .text-white-force { color: white !important; }
     </style>
 </head>
 <body class="pb-24 select-none">
 
+    <!-- Notificaciones Visuales -->
+    <div id="toast" class="hidden fixed top-12 left-1/2 transform -translate-x-1/2 bg-red-600 text-white-force px-6 py-3 rounded-full shadow-2xl z-[99999] text-xs font-bold whitespace-nowrap opacity-100 transition-opacity duration-300">Mensaje</div>
+
+    <!-- FONDO DINÁMICO -->
     <div id="scene-container">
-        <div id="bg-gradient" class="bg-default"></div>
-        <div id="terrain-grid"></div>
+        <div id="bg-gradient"></div>
         <div id="particles-layer"></div>
     </div>
 
-    <!-- Tostadas para mensajes en lugar de alert -->
-    <div id="toast" class="hidden fixed top-12 left-1/2 transform -translate-x-1/2 bg-red-600 text-white px-6 py-3 rounded-full shadow-2xl z-[99999] text-xs font-bold whitespace-nowrap opacity-100 transition-opacity duration-300">Mensaje</div>
-
-    <div id="network-status" class="fixed top-4 right-4 z-50 flex items-center gap-2 glass-card px-3 py-1 text-[10px] font-bold"><span id="status-dot" class="w-2 h-2 rounded-full bg-green-500 animate-pulse"></span><span id="status-text">ONLINE</span></div>
-
-    <nav style="background-color: var(--nav-bg);" class="fixed bottom-0 left-0 right-0 z-[9999] backdrop-blur-xl border-t border-white/10 pb-4 pt-2 shadow-[0_-5px_20px_rgba(0,0,0,0.1)] h-20 transition-colors duration-300">
-        <div class="flex justify-around items-end h-full pb-1">
-            <button onclick="switchView('home')" id="btn-home" class="nav-btn active"><i class="fas fa-home"></i><span id="lbl-nav-home">Inicio</span></button>
-            <button onclick="switchView('analyzer')" id="btn-analyzer" class="nav-btn"><i class="fas fa-bolt"></i><span id="lbl-nav-analyzer">Scanner</span></button>
-            <button onclick="switchView('team')" id="btn-team" class="nav-btn"><i class="fas fa-users"></i><span id="lbl-nav-team">Equipo</span></button>
-            <button onclick="switchView('list')" id="btn-list" class="nav-btn"><i class="fas fa-th-large"></i><span id="lbl-nav-list">Lista</span></button>
-            <button onclick="switchView('collection')" id="btn-collection" class="nav-btn"><i class="fas fa-book-open"></i><span id="lbl-nav-collection">Cajas</span></button>
-            <button onclick="openSettings()" class="nav-btn"><i class="fas fa-cog"></i><span id="lbl-nav-settings">Ajustes</span></button>
-        </div>
-    </nav>
-
-    <div class="max-w-7xl mx-auto px-4 pt-6">
-        
-        <!-- VISTA: HOME -->
-        <div id="view-home" class="view-content flex flex-col items-center justify-center min-h-[70vh] text-center relative z-10">
-            <h2 id="txt-wild-encounter" class="header-font text-lg text-yellow-400 mb-8 tracking-widest uppercase animate-pulse drop-shadow-md">¡Encuentro Salvaje!</h2>
-            <div onclick="goToAnalyzer()" class="relative cursor-pointer group mb-8 transition-transform active:scale-95">
-                <div class="absolute inset-0 bg-white/10 rounded-full blur-3xl group-hover:bg-white/20 transition-all duration-500"></div>
-                <img id="home-img" src="" onerror="this.src='https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/poke-ball.png'; this.classList.add('opacity-50');" class="w-72 h-72 object-contain relative z-10 drop-shadow-[0_10px_20px_rgba(0,0,0,0.5)] animate-float">
-                <div class="absolute -bottom-4 left-1/2 transform -translate-x-1/2 glass-card px-4 py-1 rounded-full border border-white/20"><p id="txt-tap-analyze" class="text-[10px] text-gray-300 uppercase tracking-widest whitespace-nowrap"><i class="fas fa-fingerprint mr-1"></i> Toca para analizar</p></div>
-            </div>
-            <h1 id="home-name" class="header-font text-5xl font-bold capitalize text-white tracking-widest mb-8 drop-shadow-xl" style="-webkit-text-stroke: 1px rgba(0,0,0,0.5);">???</h1>
-            <button onclick="loadRandomEncounter()" class="px-8 py-3 rounded-full bg-slate-800/80 border border-slate-600 text-gray-200 hover:text-white hover:bg-slate-700/80 transition-all flex items-center gap-2 shadow-xl active:scale-95 backdrop-blur-md"><i class="fas fa-sync-alt"></i> <span id="txt-search-another">Buscar otro</span></button>
-        </div>
-
-        <!-- VISTA: ANALIZADOR -->
-        <div id="view-analyzer" class="view-content hidden relative z-10">
-            <header class="text-center mb-6"><h1 class="header-font text-2xl font-bold mb-1 text-red-500 tracking-tighter drop-shadow-md">POKÉ-SCANNER</h1><p id="txt-subtitle" class="text-theme-sub text-xs italic">"Versión APK Segura"</p></header>
-            
-            <div class="flex gap-2 mb-6 items-center p-2 rounded-2xl border border-white/10 overflow-x-auto glass-card" style="background-color: var(--input-bg);">
-                <div class="relative flex-grow min-w-[100px]"><input type="text" id="pokemonInput" placeholder="Nombre..." class="w-full p-3 pl-8 rounded-xl bg-transparent border border-slate-600 focus:border-red-500 transition-all outline-none text-white text-xs placeholder-gray-500"><i class="fas fa-search absolute left-2.5 top-3.5 text-slate-500 text-xs"></i></div>
-                <button onclick="searchPokemon()" class="bg-red-600 active:bg-red-700 p-3 rounded-xl shadow-lg transition-transform active:scale-95 text-white flex-shrink-0"><i class="fas fa-arrow-right"></i></button>
-                <button onclick="triggerCamera()" class="bg-blue-600 active:bg-blue-700 p-3 rounded-xl shadow-lg transition-transform active:scale-95 text-white flex-shrink-0"><i class="fas fa-camera"></i></button>
-                <button onclick="triggerGallery()" class="bg-purple-600 active:bg-purple-700 p-3 rounded-xl shadow-lg transition-transform active:scale-95 text-white flex-shrink-0"><i class="fas fa-image"></i></button>
-                <input type="file" id="cameraInput" accept="image/*" capture="environment" class="hidden" onchange="processImage(event)">
-                <input type="file" id="galleryInput" accept="image/*" class="hidden" onchange="processImage(event)">
-            </div>
-
-            <div id="scanner-preview" class="hidden mb-6 relative glass-card p-2 border border-blue-500 overflow-hidden mx-auto max-w-xs shadow-[0_0_30px_rgba(59,130,246,0.4)]"><div class="scanner-line"></div><img id="image-to-scan" src="" class="w-full h-48 object-contain rounded-lg bg-black"><p id="txt-analyzing" class="text-center mt-2 text-blue-400 font-bold animate-pulse text-[10px] uppercase">Analizando...</p></div>
-
-            <div id="analyzer-results" class="hidden animate-fade-in space-y-4">
-                <div class="glass-card p-4 flex flex-col items-center relative overflow-visible">
-                    <div id="capture-status" class="absolute top-4 right-4 hidden z-20"><span class="captured-badge shadow-lg">✓</span></div>
-                    <button onclick="toggleFavorite()" class="absolute top-4 left-4 z-20 text-gray-500 hover:text-pink-500 transition-colors drop-shadow-md"><i id="icon-fav" class="fas fa-heart text-2xl"></i></button>
-                    <span id="p-id" class="text-slate-300 font-bold self-start text-xs z-20 ml-8">#000</span>
-                    <div class="relative z-10"><img id="p-img" src="" onerror="this.src='https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/poke-ball.png'" crossorigin="anonymous" class="w-56 h-56 object-contain drop-shadow-[0_15px_30px_rgba(0,0,0,0.6)] mb-2 animate-float"></div>
-                    <h2 id="p-name" class="header-font text-3xl font-bold capitalize mb-1 text-white drop-shadow-md">Pokémon</h2>
-                    <div id="p-types" class="flex gap-2 mb-2 z-20"></div>
-
-                    <div id="varieties-container" class="hidden w-full mb-3 z-20">
-                        <p class="text-[9px] text-gray-400 uppercase text-center mb-1 font-bold">Formas / Variaciones</p>
-                        <div id="p-varieties" class="flex flex-wrap justify-center gap-2"></div>
-                    </div>
-                    
-                    <div class="w-full bg-black/30 p-3 rounded-lg mb-4 text-center border border-white/5"><p id="p-desc" class="text-[11px] text-gray-300 italic leading-relaxed">"..."</p></div>
-                    <button id="btn-team-add" onclick="toggleTeamMember()" class="w-full py-3 mb-2 rounded-lg bg-orange-600 font-bold text-xs uppercase shadow-lg hover:bg-orange-700 transition-all flex items-center justify-center gap-2 text-white z-20 colored-btn"><i class="fas fa-user-plus"></i> <span id="txt-add-team">Agregar al Equipo</span></button>
-                    <div class="grid grid-cols-2 gap-2 w-full mb-2 z-20">
-                        <button id="btn-register" onclick="registerInPokedex()" class="col-span-2 py-3 rounded-lg bg-green-600 font-bold text-xs uppercase shadow-lg flex items-center justify-center gap-2 hover:bg-green-700 transition-all text-white colored-btn"><i class="fas fa-plus-circle"></i> <span id="txt-save">Guardar</span></button>
-                        <button onclick="toggleShiny()" id="btn-shiny-toggle" class="py-2 rounded-lg bg-slate-800/80 border border-slate-600 font-bold text-[9px] uppercase hover:bg-slate-700 transition-all text-white colored-btn"><i class="fas fa-star text-yellow-500 mb-1"></i><br><span id="txt-shiny">Shiny</span></button>
-                        <button onclick="playCry()" id="btn-cry" class="py-2 rounded-lg bg-slate-800/80 border border-slate-600 font-bold text-[9px] uppercase hover:bg-slate-700 transition-all text-white colored-btn"><i class="fas fa-volume-up text-blue-400 mb-1"></i><br><span id="txt-sound">Sonido</span></button>
-                    </div>
-                    
-                    <button id="btn-strategy" onclick="askBattleStrategy()" class="w-full py-3 mb-2 rounded-lg bg-gradient-to-r from-purple-600 to-indigo-600 font-bold text-[10px] uppercase hover:scale-[1.02] transition-transform shadow-lg border border-white/10 flex items-center justify-center gap-2 text-white z-20"><i class="fas fa-brain text-yellow-300"></i> <span id="txt-strategy">✨ Estrategia IA</span></button>
-                    <button id="btn-download" onclick="downloadPokemonImage()" class="w-full py-2 rounded-lg bg-blue-600/50 border border-blue-500/50 font-bold text-[9px] uppercase hover:bg-blue-600 transition-colors text-white z-20"><i class="fas fa-download mr-1"></i> <span id="txt-download">Descargar PNG</span></button>
-                </div>
-
-                <div class="glass-card p-4">
-                    <div class="flex justify-between items-center mb-4"><h3 id="txt-stats" class="text-blue-400 font-bold uppercase text-[10px]">Estadísticas</h3><select id="natureSelect" onchange="applyNature()" class="bg-transparent text-[10px] p-1 px-2 rounded border border-slate-600 text-yellow-500 outline-none"></select></div><div id="p-stats" class="space-y-3"></div>
-                </div>
-                
-                <div class="glass-card p-4 border-l-2 border-yellow-500"><h3 class="text-yellow-400 font-bold uppercase text-[10px] mb-2"><i class="fas fa-map-marker-alt"></i> <span id="txt-locations">Avistamientos</span></h3><div id="p-encounters" class="text-[10px] text-gray-300 max-h-40 overflow-y-auto pr-2 space-y-2"><p class="italic text-gray-500">...</p></div></div>
-                <div class="glass-card p-4 border-l-2 border-red-500"><h3 id="txt-weaknesses" class="text-red-400 font-bold uppercase text-[10px] mb-2">Debilidades (x2 / x4)</h3><div id="p-weak" class="flex flex-wrap gap-1"></div></div>
-                <div class="glass-card p-4"><h3 id="txt-evolution" class="header-font text-lg font-bold mb-4 text-center text-yellow-500">EVOLUCIÓN</h3><div id="p-evo" class="flex flex-wrap justify-center items-center gap-4"></div></div>
-            </div>
-        </div>
-
-        <!-- VISTA: EQUIPO -->
-        <div id="view-team" class="view-content hidden relative z-10">
-            <header class="mb-4 text-center"><h2 id="txt-my-team" class="header-font text-xl font-bold text-orange-500 uppercase drop-shadow-md">Mi Equipo (6)</h2></header>
-            <div id="team-container" class="grid grid-cols-1 gap-4"></div>
-            <div id="empty-team" class="hidden text-center p-10 glass-card"><i class="fas fa-users-slash text-4xl text-slate-700 mb-2"></i><p id="txt-team-empty" class="text-slate-500 text-sm">Equipo vacío.</p></div>
-        </div>
-
-        <!-- VISTA: LISTA -->
-        <div id="view-list" class="view-content hidden relative z-10">
-            <header class="mb-4 flex flex-col items-center">
-                <h2 id="txt-encyclopedia" class="header-font text-xl font-bold text-blue-500 uppercase drop-shadow-md mb-2">Enciclopedia</h2>
-                <div id="type-filters" class="flex flex-wrap justify-center gap-2 mb-4 p-2 rounded-xl bg-slate-800/50 border border-white/10 w-full"></div>
-                <div id="gen-filters-list" class="flex flex-wrap justify-center gap-2 pb-2 px-2 w-full"></div>
-            </header>
-            <div id="list-container" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3"></div>
-            
-            <div class="flex justify-center mt-6 pb-20">
-                <button onclick="window.loadMorePokemon()" id="btn-load-more" class="px-6 py-2 rounded-full bg-blue-600 text-white font-bold text-xs uppercase shadow-lg hover:bg-blue-700 transition-all">
-                    Cargar Más
-                </button>
-                <div id="list-loading" class="loading-spinner hidden scale-75 ml-2"></div>
-            </div>
-        </div>
-
-        <!-- VISTA: COLECCIÓN -->
-        <div id="view-collection" class="view-content hidden relative z-10">
-            <header class="mb-4 flex flex-col items-center">
-                <h2 id="txt-collection" class="header-font text-xl font-bold text-green-500 uppercase drop-shadow-md">Mi Colección</h2>
-                <p id="collection-count" class="text-gray-400 text-xs mb-4">...</p>
-                <div class="flex items-center justify-center gap-3 mb-4 bg-slate-900 p-1 rounded-full border border-slate-700">
-                    <button onclick="setCollectionMode('captured')" id="btn-mode-captured" class="px-4 py-1 rounded-full text-xs font-bold bg-green-600 text-white transition-all">CAPTURAS</button>
-                    <button onclick="setCollectionMode('favorites')" id="btn-mode-favorites" class="px-4 py-1 rounded-full text-xs font-bold text-gray-400 hover:text-white transition-all">FAVORITOS</button>
-                    <button onclick="setCollectionMode('pokedex')" id="btn-mode-pokedex" class="px-4 py-1 rounded-full text-xs font-bold text-gray-400 hover:text-white transition-all">POKEDEX VIEW</button>
-                </div>
-                <div id="gen-filters" class="flex overflow-x-auto w-full gap-2 pb-2 no-scrollbar px-2"></div>
-            </header>
-            <div id="collection-container" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3"></div>
-            <div id="empty-collection" class="hidden text-center p-10 glass-card"><i class="fas fa-ghost text-4xl text-slate-700 mb-2"></i><p id="txt-empty" class="text-slate-500 text-sm">Vacío.</p></div>
-            <div id="pokedex-loading" class="hidden flex justify-center py-4"><div class="loading-spinner scale-75"></div></div>
-        </div>
-
-        <!-- MODAL AJUSTES -->
-        <div id="settings-modal" class="hidden fixed inset-0 z-[120] flex items-center justify-center bg-black/90 p-4 backdrop-blur-md">
-            <div class="glass-card w-full max-w-sm p-6 border border-white/10 shadow-2xl">
-                <h3 id="txt-settings-title" class="header-font text-xl font-bold text-white mb-2">Configuración</h3>
-                <div class="flex items-center justify-between mb-4 bg-slate-800/50 p-3 rounded-lg border border-white/5">
-                    <span class="text-xs font-bold uppercase text-gray-400">Tema / Theme</span>
-                    <button onclick="toggleTheme()" id="btn-theme-toggle" class="text-xl">☀️ / 🌙</button>
-                </div>
-
-                <div class="mb-6 bg-slate-800/50 p-3 rounded-lg border border-white/5 flex flex-col items-center">
-                    <span class="text-xs font-bold uppercase text-gray-400 w-full mb-2">API Key de Gemini (Privada)</span>
-                    <button onclick="openApiModal()" class="w-full bg-blue-600 hover:bg-blue-700 py-2 rounded font-bold text-[10px] text-white uppercase transition-colors"><i class="fas fa-key"></i> Cambiar / Configurar Clave</button>
-                </div>
-
-                <label class="text-[10px] text-gray-500 uppercase font-bold mt-4 mb-2 block">Idioma / Language:</label>
-                <div class="grid grid-cols-3 gap-2 mb-8">
-                    <button onclick="changeLanguage('es')" class="py-2 bg-slate-800 rounded-lg hover:bg-slate-700 border border-slate-600 text-xl">🇪🇸</button>
-                    <button onclick="changeLanguage('en')" class="py-2 bg-slate-800 rounded-lg hover:bg-slate-700 border border-slate-600 text-xl">🇺🇸</button>
-                    <button onclick="changeLanguage('ja')" class="py-2 bg-slate-800 rounded-lg hover:bg-slate-700 border border-slate-600 text-xl">🇯🇵</button>
-                </div>
-                <div class="flex gap-2">
-                    <button onclick="closeSettings()" id="btn-cancel" class="flex-1 bg-slate-700 py-3 rounded-lg font-bold text-xs text-white uppercase">Cerrar Menú</button>
-                </div>
-            </div>
-        </div>
-
-        <!-- MODAL IA KEY BÓVEDA -->
-        <div id="api-modal" class="hidden fixed inset-0 z-[10005] flex items-center justify-center bg-black/95 p-4 backdrop-blur-md">
-            <div class="glass-card w-full max-w-sm p-6 border border-red-500 shadow-[0_0_30px_rgba(239,68,68,0.3)]">
-                <h3 class="header-font text-xl font-bold text-yellow-400 mb-4 flex items-center gap-2"><i class="fas fa-lock"></i> Bóveda Local IA</h3>
-                <p class="text-[11px] text-gray-300 mb-4 leading-relaxed">Para usar la cámara inteligente y la estrategia IA, ingresa tu clave de Google Gemini.<br><br><span class="text-green-400 font-bold">🔒 Esta clave NO saldrá de tu teléfono. Se guardará únicamente en la memoria interna de tu dispositivo.</span></p>
-                <input type="password" id="api-key-input" placeholder="Pega tu API Key (AIzaSy...)" class="w-full p-3 rounded-lg bg-slate-900 border border-slate-600 focus:border-red-500 outline-none text-white text-sm mb-4">
-                <button onclick="saveApiKey()" class="w-full bg-red-600 py-3 rounded-lg font-bold text-xs text-white uppercase hover:bg-red-700 transition-colors">Guardar Clave en Dispositivo</button>
-                <button onclick="closeApiModal()" class="w-full mt-2 bg-transparent border border-gray-600 py-2 rounded-lg font-bold text-[10px] text-gray-400 uppercase hover:bg-gray-800 transition-colors">Continuar sin IA</button>
-            </div>
-        </div>
-
-        <div id="strategy-modal" class="hidden fixed inset-0 z-[110] flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
-            <div class="glass-card w-full max-w-md max-h-[80vh] flex flex-col overflow-hidden border border-purple-500/50 shadow-[0_0_50px_rgba(147,51,234,0.2)]">
-                <div class="p-4 border-b border-white/10 flex justify-between items-center bg-purple-900/30"><h3 class="header-font text-yellow-400 text-lg flex items-center gap-2"><i class="fas fa-robot"></i> IA</h3><button onclick="closeStrategyModal()" class="text-gray-400 hover:text-white"><i class="fas fa-times text-xl"></i></button></div>
-                <div id="strategy-content" class="p-5 overflow-y-auto ai-response text-gray-200"></div>
-            </div>
-        </div>
-        
-        <div id="global-loading" class="hidden fixed inset-0 bg-black/90 z-[100] flex flex-col items-center justify-center"><div class="loading-spinner mb-4"></div><p id="txt-loading" class="text-xs text-red-500 animate-pulse uppercase tracking-widest">Cargando...</p></div>
+    <!-- Barra de Estado -->
+    <div id="status-bar" class="fixed top-0 left-0 w-full bg-black/60 z-50 px-4 py-1 flex justify-between items-center text-[10px] text-gray-400 backdrop-blur-sm">
+        <span id="connection-status" class="text-green-400">● En línea</span>
+        <span>v106.1 Fix</span>
     </div>
 
-    <script>
-        // CONFIGURACIÓN SIN CLAVE (BÓVEDA)
-        const API = "https://pokeapi.co/api/v2/";
-        let userApiKey = localStorage.getItem('gemini_api_key') || "";
-        
-        function showToast(msg) {
-            const toast = document.getElementById('toast');
-            if(toast) { toast.innerText = msg; toast.classList.remove('hidden', 'opacity-0'); setTimeout(() => { toast.classList.add('opacity-0'); setTimeout(() => toast.classList.add('hidden'), 300); }, 3000); }
-        }
-
-        // Funciones Bóveda API Key
-        window.openApiModal = () => { document.getElementById('api-modal').classList.remove('hidden'); if(userApiKey) document.getElementById('api-key-input').value = userApiKey; };
-        window.closeApiModal = () => document.getElementById('api-modal').classList.add('hidden');
-        window.saveApiKey = () => {
-            const key = document.getElementById('api-key-input').value.trim();
-            if(key) {
-                userApiKey = key;
-                localStorage.setItem('gemini_api_key', key);
-                closeApiModal();
-                showToast("Clave guardada de forma segura.");
-            } else {
-                showToast("Por favor, ingresa una clave válida.");
-            }
-        };
-
-        function getSafeData(key) { try { let data = JSON.parse(localStorage.getItem(key) || '[]'); return data.filter((v,i,a)=>a.findIndex(t=>(t.id === v.id))===i); } catch { return []; } }
-        let myCollection = getSafeData('myPokedex');
-        let myTeam = getSafeData('myTeam');
-        let myFavorites = getSafeData('myFavorites');
-
-        let currentPokemon = null, isShiny = false, currentOffset = 0, activeTypeFilter = null, isLoadingList = false;
-        let activeGenListFilter = null;
-        let currentLanguage = localStorage.getItem('appLanguage') || 'es';
-        let currentRandomName = '';
-        let collectionMode = 'captured';
-        let currentGenFilter = 'all'; 
-        let isDarkMode = localStorage.getItem('theme') !== 'light';
-
-        const generations = [ { id: 1, name: "Kanto", start: 1, end: 151 }, { id: 2, name: "Johto", start: 152, end: 251 }, { id: 3, name: "Hoenn", start: 252, end: 386 }, { id: 4, name: "Sinnoh", start: 387, end: 493 }, { id: 5, name: "Unova", start: 494, end: 649 }, { id: 6, name: "Kalos", start: 650, end: 721 }, { id: 7, name: "Alola", start: 722, end: 809 }, { id: 8, name: "Galar", start: 810, end: 905 }, { id: 9, name: "Paldea", start: 906, end: 1025 } ];
-        const translations = { es: { wild_encounter: "¡Encuentro Salvaje!", tap_analyze: "Toca para analizar", search_another: "Buscar otro", subtitle: "Bóveda Local Segura", analyzing: "Analizando...", save: "Guardar", release: "Soltar", shiny: "Shiny", sound: "Sonido", strategy: "✨ Estrategia IA", download: "Descargar PNG", stats: "Estadísticas", weaknesses: "Debilidades (x2 / x4)", evolution: "EVOLUCIÓN", encyclopedia: "Enciclopedia", collection: "Mi Colección", empty: "Vacío.", settings_title: "Configuración", btn_save: "GUARDAR", btn_cancel: "CERRAR", loading: "Cargando...", placeholder_search: "Nombre...", online: "CONECTADO", offline: "DESCONECTADO", all_types: "Todos", my_team: "Mi Equipo (6)", add_team: "Agregar al Equipo", remove_team: "Quitar del Equipo", team_full: "¡Equipo Lleno! (Máx 6)", team_empty: "Tu equipo está vacío.", strong_vs: "Fuerte vs", weak_vs: "Débil vs", pokedex_view: "Vista Pokédex", captured_view: "Mis Capturas", favorites_view: "Favoritos", nav_home: "Inicio", nav_analyzer: "Scanner", nav_team: "Equipo", nav_list: "Lista", nav_collection: "Cajas", nav_settings: "Ajustes", all_gens: "TODAS", req_api: "La IA requiere tu clave Gemini." }, en: { wild_encounter: "Wild Encounter!", tap_analyze: "Tap to analyze", search_another: "Search another", subtitle: "Secure Local Vault", analyzing: "Analyzing...", save: "Save", release: "Release", shiny: "Shiny", sound: "Cry", strategy: "✨ AI Strategy", download: "Download PNG", stats: "Base Stats", weaknesses: "Weaknesses", evolution: "EVOLUTION", encyclopedia: "Pokedex", collection: "My Collection", empty: "Empty.", settings_title: "Settings", btn_save: "SAVE", btn_cancel: "CLOSE", loading: "Loading...", placeholder_search: "Name...", online: "ONLINE", offline: "OFFLINE", all_types: "All", my_team: "My Team (6)", add_team: "Add to Team", remove_team: "Remove from Team", team_full: "Team Full! (Max 6)", team_empty: "Your team is empty.", strong_vs: "Strong vs", weak_vs: "Weak vs", pokedex_view: "Pokedex View", captured_view: "My Captures", favorites_view: "Favorites", nav_home: "Home", nav_analyzer: "Scanner", nav_team: "Team", nav_list: "Dex", nav_collection: "PC Box", nav_settings: "Config", all_gens: "ALL", req_api: "AI requires your Gemini key." }, ja: { wild_encounter: "野生のポケモンが現れた！", tap_analyze: "タップして分析", search_another: "他を探す", subtitle: "セキュアローカルVault", analyzing: "分析中...", save: "捕まえる", release: "逃がす", shiny: "色違い", sound: "鳴き声", strategy: "✨ AI戦略", download: "画像を保存", stats: "種族値", weaknesses: "弱点", evolution: "進化", encyclopedia: "ポケモン図鑑", collection: "コレクション", empty: "空です。", settings_title: "設定", btn_save: "保存", btn_cancel: "閉じる", loading: "読み込み中...", placeholder_search: "名前...", online: "オンライン", offline: "オフライン", all_types: "すべて", my_team: "チーム (6)", add_team: "チームに追加", remove_team: "チームから外す", team_full: "チームがいっぱいです (最大6)", team_empty: "チームは空です。", strong_vs: "強い", weak_vs: "弱い", pokedex_view: "図鑑モード", captured_view: "捕まえたポケモン", favorites_view: "お気に入り", nav_home: "ホーム", nav_analyzer: "スキャン", nav_team: "チーム", nav_list: "図鑑", nav_collection: "ボックス", nav_settings: "設定", all_gens: "すべて", req_api: "AIにはGeminiキーが必要です。" } };
-        const natures = { "Neutral": {up:null,down:null}, "Firme (+Atk)": {up:"attack",down:"special-attack"}, "Modesta (+SpA)": {up:"special-attack",down:"attack"}, "Alegre (+Vel)": {up:"speed",down:"special-attack"}, "Osada (+Def)": {up:"defense",down:"attack"} };
-        const typesList = ['normal','fire','water','grass','electric','ice','fighting','poison','ground','flying','psychic','bug','rock','ghost','dragon','dark','steel','fairy'];
-        const typeColors = { normal: '#a8a878', fire: '#ef4444', water: '#3b82f6', grass: '#22c55e', electric: '#eab308', ice: '#60a5fa', fighting: '#b91c1c', poison: '#a855f7', ground: '#d97706', flying: '#a78bfa', psychic: '#ec4899', bug: '#84cc16', rock: '#b45309', ghost: '#6366f1', dragon: '#7c3aed', dark: '#4b5563', steel: '#94a3b8', fairy: '#f472b6' };
-
-        function updateNetworkStatus() { const dot = document.getElementById('status-dot'); const txt = document.getElementById('status-text'); if (navigator.onLine) { dot.className = "w-2 h-2 rounded-full bg-green-500 animate-pulse"; txt.innerText = translations[currentLanguage].online; txt.className = "text-green-500"; } else { dot.className = "w-2 h-2 rounded-full bg-red-500"; txt.innerText = translations[currentLanguage].offline; txt.className = "text-red-500"; } }
-        window.addEventListener('online', updateNetworkStatus); window.addEventListener('offline', updateNetworkStatus);
-
-        window.onload = () => {
-            applyTheme(); updateInterfaceLanguage(); updateNetworkStatus();
-            const sel = document.getElementById('natureSelect'); Object.keys(natures).forEach(n => sel.innerHTML+=`<option value="${n}">${n}</option>`);
-            renderTypeFilters(); renderGenFilters(); renderGenFiltersList(); renderCollection(); renderTeam(); loadRandomEncounter();
+    <!-- VISTA: HOME -->
+    <div id="view-home" class="view-section pt-16 px-4 pb-24">
+        <div class="flex flex-col items-center min-h-[65vh] justify-center text-center">
+            <h2 id="txt-wild-encounter" class="header-font text-yellow-400 text-lg mb-6 animate-pulse tracking-widest">¡ENCUENTRO SALVAJE!</h2>
             
-            // Check API Key on first run silently, if empty, prompt them.
-            if(!userApiKey) {
-                setTimeout(() => { openApiModal(); }, 1000);
+            <div onclick="app.goToDetail()" class="relative cursor-pointer mb-8 group active:scale-95 transition-transform">
+                <div class="absolute inset-0 bg-white/10 rounded-full blur-2xl group-hover:bg-white/20 transition-all"></div>
+                <!-- Imagen con Fallback y Error Handler -->
+                <img id="home-img" src="" 
+                     onerror="this.src='https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/poke-ball.png'; this.classList.add('opacity-50');"
+                     class="w-72 h-72 object-contain relative z-10 drop-shadow-2xl animate-float">
+                
+                <div class="mt-4 glass-card px-4 py-2 border border-white/20">
+                    <p id="txt-tap-analyze" class="text-[10px] text-gray-300 uppercase tracking-widest font-bold">Toca para analizar</p>
+                </div>
+            </div>
+
+            <h1 id="home-name" class="header-font text-4xl font-bold capitalize text-white mb-4 drop-shadow-lg">???</h1>
+            
+            <!-- Botón de reintento si falla la carga -->
+            <div id="retry-container" class="hidden mb-4">
+                <p class="text-red-400 text-xs mb-2">⚠ Error de Datos</p>
+                <button onclick="app.loadRandom()" class="px-4 py-2 bg-red-600 rounded-lg text-xs font-bold text-white">Reintentar Conexión</button>
+            </div>
+            
+            <button onclick="app.loadRandom()" class="px-8 py-3 rounded-full bg-slate-800 border border-slate-600 font-bold active:scale-95 shadow-xl flex items-center gap-2 hover:bg-slate-700 transition-colors text-white-force">
+                <i class="fas fa-sync-alt"></i> <span id="txt-search-another">Buscar Otro</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- VISTA: ANALIZADOR -->
+    <div id="view-analyzer" class="view-section hidden pt-14 px-4 pb-24">
+        <div class="glass-card p-2 flex gap-2 mb-4 sticky top-4 z-40 bg-slate-900/80 backdrop-blur-xl border-slate-700 shadow-xl">
+            <input type="text" id="searchInput" placeholder="Nombre o ID..." class="bg-transparent w-full outline-none px-2 text-sm font-bold placeholder-gray-500 text-white">
+            <button onclick="app.searchManual()" class="bg-red-600 w-10 h-10 rounded-lg flex-shrink-0 flex items-center justify-center shadow-lg active:scale-95 text-white-force"><i class="fas fa-search"></i></button>
+            <button onclick="app.triggerCamera()" class="bg-blue-600 w-10 h-10 rounded-lg flex-shrink-0 flex items-center justify-center shadow-lg active:scale-95 text-white-force"><i class="fas fa-camera"></i></button>
+            <button onclick="app.triggerGallery()" class="bg-purple-600 w-10 h-10 rounded-lg flex-shrink-0 flex items-center justify-center shadow-lg active:scale-95 text-white-force"><i class="fas fa-image"></i></button>
+        </div>
+        
+        <input type="file" id="camInput" accept="image/*" capture="environment" class="hidden" onchange="app.handleImage(event)">
+        <input type="file" id="galInput" accept="image/*" class="hidden" onchange="app.handleImage(event)">
+
+        <div id="ai-loading" class="hidden glass-card p-6 mb-4 text-center">
+            <div class="loading-spinner mx-auto mb-3"></div>
+            <p id="txt-analyzing" class="text-xs text-blue-400 font-bold animate-pulse">ANALIZANDO...</p>
+            <img id="preview-img" class="w-24 h-24 object-contain mx-auto mt-2 opacity-50 rounded-lg border border-white/20">
+        </div>
+
+        <div id="result-card" class="glass-card p-5 relative hidden animate-fade-in overflow-hidden">
+            <div class="absolute top-4 right-4 text-gray-500 font-mono font-bold text-xs z-10" id="det-id">#000</div>
+            <button onclick="app.toggleFav()" class="absolute top-4 left-4 z-10 text-2xl drop-shadow-md active:scale-125 transition-transform"><i id="fav-icon" class="far fa-heart text-gray-400"></i></button>
+
+            <div class="flex flex-col items-center relative z-10">
+                <img id="det-img" src="" class="w-56 h-56 object-contain drop-shadow-2xl my-2 animate-float" onerror="this.src='https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/poke-ball.png'">
+                <h1 id="det-name" class="header-font text-3xl font-bold capitalize mb-1 mt-2 drop-shadow-md">Nombre</h1>
+                <div id="det-types" class="flex gap-2 mb-4"></div>
+
+                <div id="varieties-container" class="w-full bg-black/20 p-2 rounded-xl hidden mb-3 text-center">
+                    <p class="text-[9px] uppercase font-bold text-gray-400 mb-1">Formas Alternas</p>
+                    <div id="det-varieties" class="flex flex-wrap gap-2 justify-center"></div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3 w-full mb-3">
+                    <button onclick="app.toggleTeam()" id="btn-team" class="w-full bg-slate-700 py-3 rounded-xl text-xs font-bold uppercase shadow-lg text-white-force dynamic-btn">Añadir a Equipo</button>
+                    <button onclick="app.toggleCollection()" id="btn-coll" class="w-full bg-green-600 py-3 rounded-xl text-xs font-bold uppercase shadow-lg text-white-force dynamic-btn">Capturar</button>
+                </div>
+
+                <div class="flex gap-2 w-full mb-3">
+                    <button onclick="app.toggleShiny()" class="flex-1 bg-slate-800 py-2 rounded-lg text-[10px] font-bold uppercase border border-slate-600 text-gray-300 hover:text-white-force dynamic-btn"><span id="txt-shiny">Shiny</span> ✨</button>
+                    <button onclick="app.playCry()" class="flex-1 bg-slate-800 py-2 rounded-lg text-[10px] font-bold uppercase border border-slate-600 text-gray-300 hover:text-white-force dynamic-btn"><span id="txt-sound">Sonido</span> 🔊</button>
+                </div>
+
+                <button onclick="app.askAI()" class="w-full bg-gradient-to-r from-indigo-600 to-purple-600 py-3 rounded-xl text-xs font-bold uppercase mb-4 shadow-lg border border-white/20 hover:brightness-110 transition-all text-white-force">
+                    <i class="fas fa-brain mr-2"></i> <span id="txt-strategy">Estrategia IA</span>
+                </button>
+                
+                <div class="w-full bg-black/30 p-3 rounded-lg mb-4 text-center border border-white/5">
+                    <p id="det-desc" class="text-xs text-gray-300 italic leading-relaxed">...</p>
+                </div>
+
+                <div class="w-full bg-black/20 p-3 rounded-xl mb-4">
+                    <h3 id="txt-stats" class="text-[10px] text-gray-400 uppercase font-bold mb-2">Estadísticas Base</h3>
+                    <div id="det-stats" class="space-y-2"></div>
+                </div>
+                
+                <div class="w-full bg-black/20 p-3 rounded-xl">
+                    <h3 class="text-[10px] text-yellow-500 uppercase font-bold mb-2"><i class="fas fa-map-marker-alt"></i> <span id="txt-locations">Avistamientos</span></h3>
+                    <div id="det-locs" class="text-[10px] text-gray-300 max-h-24 overflow-y-auto"></div>
+                </div>
+
+                <div class="w-full bg-black/20 p-3 rounded-xl mt-4">
+                    <h3 id="txt-evolution" class="text-[10px] text-blue-400 uppercase font-bold mb-2">Evoluciones</h3>
+                    <div id="det-evo" class="flex justify-center items-center gap-2 overflow-x-auto"></div>
+                </div>
+                
+                <button onclick="app.downloadImage()" class="w-full mt-4 bg-slate-700/50 border border-slate-500 py-2 rounded-lg text-xs font-bold uppercase hover:bg-slate-700 text-white-force">
+                    <i class="fas fa-download mr-1"></i> <span id="txt-download">Guardar PNG</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- VISTA: LISTA (ENCICLOPEDIA) -->
+    <div id="view-list" class="view-section hidden pt-12 px-4 pb-24">
+        <h2 id="txt-encyclopedia" class="header-font text-xl text-blue-400 mb-4 text-center">ENCICLOPEDIA</h2>
+        
+        <!-- Filtros Generación -->
+        <div id="gen-filters-list" class="flex overflow-x-auto gap-2 pb-4 mb-2 no-scrollbar px-1"></div>
+        
+        <!-- Filtros Tipo -->
+        <div id="type-filters-list" class="flex flex-wrap justify-center gap-1 pb-4 mb-2"></div>
+
+        <div id="list-grid" class="grid grid-cols-3 gap-2"></div>
+        <button onclick="app.loadMoreList()" id="btn-load-more" class="w-full mt-6 py-4 bg-slate-800 rounded-xl font-bold text-xs uppercase text-gray-400 border border-slate-700 hover:bg-slate-700 transition-colors">Cargar Más...</button>
+        <div id="list-loader" class="hidden justify-center mt-4"><div class="loading-spinner"></div></div>
+    </div>
+
+    <!-- VISTA: COLECCIÓN -->
+    <div id="view-collection" class="view-section hidden pt-12 px-4 pb-24">
+        <h2 id="txt-collection" class="header-font text-xl text-green-400 mb-2 text-center">MI COLECCIÓN</h2>
+        
+        <div class="flex justify-center gap-2 mb-6 bg-slate-900 p-1 rounded-full border border-slate-700 w-fit mx-auto">
+            <button onclick="app.setCollMode('captured')" id="mode-cap" class="px-4 py-1 rounded-full text-xs font-bold bg-green-600 text-white-force transition-all">Capturados</button>
+            <button onclick="app.setCollMode('fav')" id="mode-fav" class="px-4 py-1 rounded-full text-xs font-bold text-gray-400 hover:text-white transition-all">Favoritos</button>
+            <button onclick="app.setCollMode('dex')" id="mode-dex" class="px-4 py-1 rounded-full text-xs font-bold text-gray-400 hover:text-white transition-all">Pokédex</button>
+        </div>
+
+        <div id="coll-gen-filters" class="flex overflow-x-auto gap-2 pb-4 mb-2 no-scrollbar px-1 hidden"></div>
+        <div id="coll-grid" class="grid grid-cols-3 gap-2"></div>
+        <p id="coll-empty" class="text-center text-gray-500 mt-10 italic">Aún no hay Pokémon aquí.</p>
+    </div>
+
+    <!-- VISTA: EQUIPO -->
+    <div id="view-team" class="view-section hidden pt-12 px-4 pb-24">
+        <h2 id="txt-my-team" class="header-font text-xl text-orange-400 mb-4 text-center">GESTIÓN DE EQUIPOS</h2>
+        
+        <!-- Selector de Equipo -->
+        <div class="flex items-center justify-between bg-slate-900 p-2 rounded-xl border border-slate-700 mb-6">
+            <button onclick="app.prevTeam()" class="text-gray-400 hover:text-white px-3 text-2xl"><i class="fas fa-chevron-left"></i></button>
+            <div class="text-center flex-grow">
+                <h3 id="team-name-display" class="font-bold text-sm text-white">Equipo Principal</h3>
+                <p id="team-count-display" class="text-[10px] text-gray-500">0 / 6 Pokémon</p>
+            </div>
+            <button onclick="app.nextTeam()" class="text-gray-400 hover:text-white px-3 text-2xl"><i class="fas fa-chevron-right"></i></button>
+        </div>
+
+        <!-- Acciones Equipo -->
+        <div class="flex gap-2 mb-4 justify-center">
+            <button onclick="app.openTeamInput('new')" class="px-4 py-2 bg-blue-600 rounded-lg text-xs font-bold text-white-force hover:bg-blue-700"><i class="fas fa-plus mr-1"></i> Nuevo</button>
+            <button onclick="app.openTeamInput('rename')" class="px-4 py-2 bg-slate-700 rounded-lg text-xs font-bold text-gray-300 hover:text-white"><i class="fas fa-edit mr-1"></i> Editar</button>
+            <button onclick="app.deleteCurrentTeam()" class="px-4 py-2 bg-red-800 rounded-lg text-xs font-bold text-white-force hover:bg-red-900"><i class="fas fa-trash mr-1"></i> Borrar</button>
+        </div>
+
+        <div id="team-grid" class="flex flex-col gap-3"></div>
+        <p id="team-empty" class="text-center text-gray-500 mt-10 italic hidden">Este equipo está vacío.</p>
+    </div>
+
+    <!-- VISTA: AJUSTES -->
+    <div id="view-settings" class="view-section hidden pt-12 px-4 pb-24">
+        <h2 id="txt-settings-title" class="header-font text-xl text-white mb-6">Configuración</h2>
+        <div class="glass-card p-6">
+            <div class="flex items-center justify-between mb-6 border-b border-white/10 pb-4">
+                <span class="text-sm font-bold text-gray-300">Tema (Día/Noche)</span>
+                <button onclick="app.toggleTheme()" class="text-xl">☀️ / 🌙</button>
+            </div>
+            
+            <div class="mb-6 bg-slate-800/50 p-3 rounded-lg border border-white/5 flex flex-col items-center">
+                <span class="text-xs font-bold uppercase text-gray-400 w-full mb-2">API Key de Gemini (Privada)</span>
+                <button onclick="app.openApiModal()" class="w-full bg-blue-600 hover:bg-blue-700 py-2 rounded font-bold text-[10px] text-white-force uppercase transition-colors">
+                    <i class="fas fa-key"></i> Cambiar / Configurar Clave
+                </button>
+            </div>
+
+            <label class="text-[10px] text-gray-500 uppercase font-bold mt-4 mb-2 block">Idioma / Language:</label>
+            <div class="grid grid-cols-3 gap-2 mb-8">
+                <button onclick="app.changeLang('es')" class="py-2 bg-slate-800 rounded-lg text-xl border border-white/10 hover:bg-slate-700">🇪🇸</button>
+                <button onclick="app.changeLang('en')" class="py-2 bg-slate-800 rounded-lg text-xl border border-white/10 hover:bg-slate-700">🇺🇸</button>
+                <button onclick="app.changeLang('ja')" class="py-2 bg-slate-800 rounded-lg text-xl border border-white/10 hover:bg-slate-700">🇯🇵</button>
+            </div>
+
+            <button onclick="app.hardReset()" class="w-full bg-red-800 text-white-force py-3 rounded-lg font-bold text-xs uppercase shadow-lg hover:bg-red-900 transition-colors">⚠️ Borrar Datos</button>
+            <p class="text-[10px] text-center text-gray-500 mt-4">Poké-Master v106.1 Fix</p>
+        </div>
+    </div>
+
+    <!-- MODAL INPUT EQUIPO -->
+    <div id="team-modal" class="hidden fixed inset-0 z-[10010] flex items-center justify-center bg-black/95 p-4 backdrop-blur-md">
+        <div class="glass-card w-full max-w-sm p-6 border border-blue-500 shadow-2xl">
+            <h3 id="team-modal-title" class="header-font text-xl font-bold text-blue-400 mb-4">Nuevo Equipo</h3>
+            <input type="text" id="team-input-name" placeholder="Nombre del equipo..." class="w-full p-3 rounded-lg bg-slate-900 border border-slate-600 focus:border-blue-500 outline-none text-white text-sm mb-4">
+            <button onclick="app.confirmTeamAction()" class="w-full bg-blue-600 py-3 rounded-lg font-bold text-xs text-white-force uppercase hover:bg-blue-700">Aceptar</button>
+            <button onclick="app.closeTeamModal()" class="w-full mt-2 bg-transparent border border-gray-600 py-2 rounded-lg font-bold text-[10px] text-gray-400 uppercase hover:bg-gray-800">Cancelar</button>
+        </div>
+    </div>
+
+    <!-- BÓVEDA API KEY MODAL -->
+    <div id="api-modal" class="hidden fixed inset-0 z-[10005] flex items-center justify-center bg-black/95 p-4 backdrop-blur-md">
+        <div class="glass-card w-full max-w-sm p-6 border border-red-500 shadow-[0_0_30px_rgba(239,68,68,0.3)]">
+            <h3 class="header-font text-xl font-bold text-yellow-400 mb-4 flex items-center gap-2"><i class="fas fa-lock"></i> Bóveda Local IA</h3>
+            <p class="text-[11px] text-gray-300 mb-4 leading-relaxed">Ingresa tu clave de Google Gemini para activar la IA.<br><span class="text-green-400 font-bold">Se guarda solo en tu teléfono.</span></p>
+            <input type="password" id="api-key-input" placeholder="Pega tu API Key..." class="w-full p-3 rounded-lg bg-slate-900 border border-slate-600 focus:border-red-500 outline-none text-white text-sm mb-4">
+            <button onclick="app.saveApiKey()" class="w-full bg-red-600 py-3 rounded-lg font-bold text-xs text-white-force uppercase hover:bg-red-700 transition-colors">Guardar Clave en Dispositivo</button>
+            <button onclick="app.closeApiModal()" class="w-full mt-2 bg-transparent border border-gray-600 py-2 rounded-lg font-bold text-[10px] text-gray-400 uppercase hover:bg-gray-800 transition-colors">Continuar sin IA</button>
+        </div>
+    </div>
+
+    <!-- MODAL IA -->
+    <div id="modal-ai" class="hidden fixed inset-0 z-[10000] flex items-center justify-center p-4">
+        <div class="glass-card w-full max-w-md max-h-[80vh] flex flex-col p-4 border border-purple-500">
+            <div class="flex justify-between items-center mb-4 border-b border-white/10 pb-2">
+                <h3 class="header-font text-yellow-400">Estrategia Táctica</h3>
+                <button onclick="document.getElementById('modal-ai').classList.add('hidden')"><i class="fas fa-times text-xl"></i></button>
+            </div>
+            <div id="ai-content" class="overflow-y-auto text-sm text-gray-300 h-64 leading-relaxed ai-response">Cargando...</div>
+        </div>
+    </div>
+
+    <!-- NAVEGACIÓN -->
+    <nav class="nav-fixed">
+        <button onclick="app.nav('home')" id="nav-home" class="nav-btn active"><i class="fas fa-home text-xl"></i><span id="lbl-nav-home">Inicio</span></button>
+        <button onclick="app.nav('analyzer')" id="nav-analyzer" class="nav-btn"><i class="fas fa-bolt text-xl"></i><span id="lbl-nav-analyzer">Scanner</span></button>
+        <button onclick="app.nav('team')" id="nav-team" class="nav-btn"><i class="fas fa-users text-xl"></i><span id="lbl-nav-team">Equipo</span></button>
+        <button onclick="app.nav('list')" id="nav-list" class="nav-btn"><i class="fas fa-list text-xl"></i><span id="lbl-nav-list">Lista</span></button>
+        <button onclick="app.nav('collection')" id="nav-collection" class="nav-btn"><i class="fas fa-box-open text-xl"></i><span id="lbl-nav-collection">Cajas</span></button>
+        <button onclick="app.nav('settings')" id="nav-settings" class="nav-btn"><i class="fas fa-cog text-xl"></i><span id="lbl-nav-settings">Ajustes</span></button>
+    </nav>
+
+    <div id="global-loading" class="hidden fixed inset-0 bg-black/90 z-[100] flex flex-col items-center justify-center"><div class="loading-spinner mb-4"></div><p id="txt-loading" class="text-xs text-red-500 animate-pulse uppercase tracking-widest">Cargando...</p></div>
+
+    <script>
+        function showToast(msg) { const t = document.getElementById('toast'); if(t) { t.innerText = msg; t.classList.remove('hidden', 'opacity-0'); setTimeout(() => { t.classList.add('opacity-0'); setTimeout(() => t.classList.add('hidden'), 300); }, 3000); } }
+
+        const app = (function() {
+            const API = "https://pokeapi.co/api/v2/";
+            let state = {
+                currentP: null, shiny: false, offset: 0, listGenLimit: null, typeFilter: null, collMode: 'captured', collGen: null,
+                lang: localStorage.getItem('lang') || 'es', theme: localStorage.getItem('theme') || 'dark',
+                userApiKey: localStorage.getItem('gemini_api_key') || "", currentTeamIndex: 0, teamAction: '' 
+            };
+
+            // UTILS DE CREACIÓN DE CARTAS (Definir antes de usar)
+            function createCard(p) {
+                const d = document.createElement('div');
+                d.className = "glass-card p-2 flex flex-col items-center cursor-pointer active:scale-95 transition-transform";
+                d.onclick = () => fetchPokemon(p.name);
+                d.innerHTML = `<span class="text-[9px] text-gray-500 self-start">#${p.id}</span><img src="${p.img}" class="w-20 h-20 object-contain"><span class="text-[10px] font-bold capitalize truncate w-full text-center mt-1">${p.name}</span>`;
+                return d;
             }
 
-            document.addEventListener('mousemove', (e) => { const moveX = (e.clientX * -0.05) / 8; const moveY = (e.clientY * -0.05) / 8; document.getElementById('bg-gradient').style.transform = `translate(${moveX}px, ${moveY}px)`; });
-            window.addEventListener('deviceorientation', (e) => { const moveX = (e.gamma * 0.5); const moveY = (e.beta * 0.5); document.getElementById('bg-gradient').style.transform = `translate(${moveX}px, ${moveY}px)`; });
-        };
+            let teams = JSON.parse(localStorage.getItem('teams') || 'null');
+            if(!teams || !Array.isArray(teams) || teams.length === 0) {
+                const oldTeam = JSON.parse(localStorage.getItem('myTeam') || '[]');
+                teams = [{ id: Date.now(), name: "Equipo Principal", members: oldTeam }];
+                localStorage.setItem('teams', JSON.stringify(teams));
+            }
+            
+            function load(k) { try{ return JSON.parse(localStorage.getItem(k)||'[]').filter((v,i,a)=>a.findIndex(t=>(t.id===v.id))===i); }catch{return[];} }
+            let data = { coll: load('myColl'), fav: load('myFavs') };
 
-        function setDynamicBackground(type) {
-            const bgGradient = document.getElementById('bg-gradient');
-            const particlesLayer = document.getElementById('particles-layer');
-            particlesLayer.innerHTML = ''; 
-            const configs = { fire: { cls: 'bg-fire', p: 'p-ember', n: 12 }, water: { cls: 'bg-water', p: 'p-bubble', n: 15 }, ice: { cls: 'bg-ice', p: 'p-snow', n: 30 }, grass: { cls: 'bg-grass', p: 'p-leaf', n: 10 }, bug: { cls: 'bg-bug', p: 'p-leaf', n: 8 }, electric: { cls: 'bg-electric', p: 'p-spark', n: 8 }, psychic: { cls: 'bg-psychic', p: 'p-orb', n: 6 }, ghost: { cls: 'bg-ghost', p: 'p-orb', n: 10 }, poison: { cls: 'bg-poison', p: 'p-bubble', n: 12 }, dragon: { cls: 'bg-dragon', p: 'p-ember', n: 5 }, flying: { cls: 'bg-flying', p: 'p-cloud', n: 3 }, rock: { cls: 'bg-rock', p: null, n: 0 }, ground: { cls: 'bg-ground', p: null, n: 0 }, steel: { cls: 'bg-steel', p: null, n: 0 }, fairy: { cls: 'bg-fairy', p: 'p-ember', n: 15 }, dark: { cls: 'bg-ghost', p: null, n: 0 }, normal: { cls: 'bg-default', p: null, n: 0 }, fighting: { cls: 'bg-fire', p: null, n: 0 } };
-            const setting = configs[type] || configs.normal;
-            bgGradient.className = setting.cls; 
-            if(setting.p) { for(let i=0; i<setting.n; i++) { const p = document.createElement('div'); p.classList.add('particle', setting.p); p.style.left = Math.random() * 100 + '%'; p.style.setProperty('--drift', (Math.random() * 40 - 20) + 'px'); const scale = Math.random() * 0.5 + 0.5; p.style.transform = `scale(${scale})`; p.style.animationDelay = (Math.random() * 5) + 's'; p.style.animationDuration = (Math.random() * 5 + 5) + 's'; particlesLayer.appendChild(p); } }
-        }
+            const typeCols = { fire:'#ef4444', water:'#3b82f6', grass:'#22c55e', electric:'#eab308', psychic:'#ec4899', ice:'#60a5fa', dragon:'#7c3aed', dark:'#4b5563', fairy:'#f472b6', normal:'#94a3b8', fighting:'#b91c1c', flying:'#818cf8', poison:'#a855f7', ground:'#d97706', rock:'#b45309', bug:'#84cc16', ghost:'#6366f1', steel:'#94a3b8' };
+            const typeNamesEs = { fire:'Fuego', water:'Agua', grass:'Planta', electric:'Eléctrico', psychic:'Psíquico', ice:'Hielo', dragon:'Dragón', dark:'Siniestro', fairy:'Hada', normal:'Normal', fighting:'Lucha', flying:'Volador', poison:'Veneno', ground:'Tierra', rock:'Roca', bug:'Bicho', ghost:'Fantasma', steel:'Acero' };
+            const types = Object.keys(typeCols);
+            const gens = [ {id:1,n:"Kanto",s:1,e:151}, {id:2,n:"Johto",s:152,e:251}, {id:3,n:"Hoenn",s:252,e:386}, {id:4,n:"Sinnoh",s:387,e:493}, {id:5,n:"Unova",s:494,e:649}, {id:6,n:"Kalos",s:650,e:721}, {id:7,n:"Alola",s:722,e:809}, {id:8,n:"Galar",s:810,e:905}, {id:9,n:"Paldea",s:906,e:1025} ];
+            
+            const txts = {
+                es: { wild:"¡ENCUENTRO SALVAJE!", tap:"Toca para analizar", other:"Buscar Otro", scan:"Scanner", team:"Equipo", list:"Lista", coll:"Cajas", conf:"Ajustes", cap:"Capturados", fav:"Favoritos", dex:"Pokédex", addTeam:"Añadir a Equipo", remTeam:"Quitar de Equipo", capBtn:"Capturar", relBtn:"Soltar", stat:"Estadísticas", weak:"Debilidades", evo:"Evoluciones", loc:"Avistamientos", ia:"Estrategia IA", all:"TODOS", settings:"Configuración", dl:"Descargar PNG", team_full:"¡Equipo Lleno! (Máx 6)", team_empty:"Este equipo está vacío.", my_team:"Gestión de Equipos" },
+                en: { wild:"WILD ENCOUNTER!", tap:"Tap to analyze", other:"Search Other", scan:"Scanner", team:"Team", list:"Dex", coll:"Storage", conf:"Settings", cap:"Caught", fav:"Favorites", dex:"Pokédex", addTeam:"Add to Team", remTeam:"Remove", capBtn:"Capture", relBtn:"Release", stat:"Stats", weak:"Weaknesses", evo:"Evolutions", loc:"Locations", ia:"AI Strategy", all:"ALL", settings:"Settings", dl:"Download PNG", team_full:"Team Full! (Max 6)", team_empty:"This team is empty.", my_team:"Team Management" },
+                ja: { wild:"野生のポケモン！", tap:"タップして分析", other:"他を探す", scan:"スキャン", team:"チーム", list:"図鑑", coll:"ボックス", conf:"設定", cap:"捕まえた", fav:"お気に入り", dex:"図鑑モード", addTeam:"チームへ", remTeam:"外す", capBtn:"捕まえる", relBtn:"逃がす", stat:"能力", weak:"弱点", evo:"進化", loc:"生息地", ia:"AI戦略", all:"すべて", settings:"設定", dl:"画像を保存", team_full:"チームがいっぱいです", team_empty:"チームは空です。", my_team:"チーム管理" }
+            };
 
-        function applyTypeColorToButtons(type) {
-            const color = typeColors[type] || '#4b5563'; 
-            const btns = [ document.getElementById('btn-team-add'), document.getElementById('btn-register'), document.getElementById('btn-shiny-toggle'), document.getElementById('btn-cry'), document.getElementById('btn-download') ];
-            btns.forEach(btn => { if(btn) { btn.style.backgroundColor = color; btn.style.borderColor = 'rgba(255,255,255,0.2)'; } });
-            const stratBtn = document.getElementById('btn-strategy');
-            if(stratBtn) stratBtn.style.background = `linear-gradient(45deg, ${color}, #4c1d95)`;
-        }
+            // INIT
+            function init() {
+                applyTheme();
+                renderFilters();
+                translate(); 
+                loadRandom();
+                loadMoreList(); 
+                renderTeam();
+                renderColl();
+                
+                if(!state.userApiKey) setTimeout(() => openApiModal(), 1500);
+                
+                document.addEventListener('mousemove', e => {
+                    const x = (e.clientX * -0.05) / 8, y = (e.clientY * -0.05) / 8;
+                    const bg = document.getElementById('bg-gradient');
+                    if(bg) bg.style.transform = `translate(${x}px, ${y}px)`;
+                });
+                
+                const homeImg = document.getElementById('home-img');
+                if(homeImg) homeImg.onload = function() { this.classList.remove('opacity-50'); }
+            }
 
-        function applyTheme() {
-            if (isDarkMode) { document.body.classList.remove('light-mode'); document.getElementById('btn-theme-toggle').innerText = "🌙 Noche"; } 
-            else { document.body.classList.add('light-mode'); document.getElementById('btn-theme-toggle').innerText = "☀️ Día"; }
-        }
-        function toggleTheme() { isDarkMode = !isDarkMode; localStorage.setItem('theme', isDarkMode ? 'dark' : 'light'); applyTheme(); }
+            function nav(view) {
+                document.querySelectorAll('.view-section').forEach(el => el.classList.add('hidden'));
+                document.getElementById(`view-${view}`).classList.remove('hidden');
+                
+                document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('active'));
+                document.getElementById(`nav-${view}`).classList.add('active');
+                
+                if(view === 'collection') renderColl();
+                if(view === 'team') renderTeam();
+                window.scrollTo(0,0);
+            }
 
-        function updateInterfaceLanguage() {
-            const t = translations[currentLanguage];
-            const ids = ['txt-wild-encounter','txt-tap-analyze','txt-search-another','txt-subtitle','txt-analyzing','txt-save','txt-shiny','txt-sound','txt-strategy','txt-download','txt-stats','txt-weaknesses','txt-evolution','txt-encyclopedia','txt-collection','txt-empty','txt-settings-title','btn-cancel','txt-loading','txt-my-team','txt-team-empty','btn-mode-captured','btn-mode-pokedex'];
-            ids.forEach(id => { const el = document.getElementById(id); if(el) { const key = id.replace('txt-','').replace('btn-','').replace(/-/g,'_'); if(id==='btn-mode-captured') el.innerText = t.captured_view; else if(id==='btn-mode-pokedex') el.innerText = t.pokedex_view; else if(t[key]) el.innerText = t[key]; } });
-            document.getElementById('lbl-nav-home').innerText = t.nav_home; document.getElementById('lbl-nav-analyzer').innerText = t.nav_analyzer; document.getElementById('lbl-nav-team').innerText = t.nav_team; document.getElementById('lbl-nav-list').innerText = t.nav_list; document.getElementById('lbl-nav-collection').innerText = t.nav_collection; document.getElementById('lbl-nav-settings').innerText = t.nav_settings;
-            document.getElementById('pokemonInput').placeholder = t.placeholder_search;
-            document.getElementById('btn-mode-favorites').innerText = `❤ ${t.favorites_view}`;
-            if (currentPokemon) { renderAnalyzer(currentPokemon, [], [], null); checkTeamStatus(); checkCapturedStatus(); checkFavoriteStatus(); }
-            renderTypeFilters(); renderGenFilters(); renderGenFiltersList(); renderTeam(); renderCollection();
-        }
+            // --- MULTI-EQUIPO ---
+            function getCurrentTeam() { return teams[state.currentTeamIndex]; }
+            function saveTeams() { localStorage.setItem('teams', JSON.stringify(teams)); }
+            
+            function openTeamInput(action) {
+                state.teamAction = action;
+                document.getElementById('team-modal').classList.remove('hidden');
+                document.getElementById('team-input-name').value = action === 'rename' ? getCurrentTeam().name : '';
+                document.getElementById('team-modal-title').innerText = action === 'new' ? "Nuevo Equipo" : "Renombrar Equipo";
+                document.getElementById('team-input-name').focus();
+            }
+            function closeTeamModal() { document.getElementById('team-modal').classList.add('hidden'); }
+            function confirmTeamAction() {
+                const name = document.getElementById('team-input-name').value.trim();
+                if(!name) return showToast("Escribe un nombre.");
+                
+                if(state.teamAction === 'new') {
+                    teams.push({ id: Date.now(), name: name, members: [] });
+                    state.currentTeamIndex = teams.length - 1;
+                    saveTeams(); renderTeam();
+                } else if(state.teamAction === 'rename') {
+                    getCurrentTeam().name = name;
+                    saveTeams(); renderTeam();
+                }
+                closeTeamModal();
+            }
+            
+            function createNewTeam() { openTeamInput('new'); }
+            function renameCurrentTeam() { openTeamInput('rename'); }
+            
+            function deleteCurrentTeam() {
+                if(teams.length <= 1) return showToast("Debes tener al menos un equipo.");
+                if(confirm("¿Borrar este equipo permanentemente?")) {
+                    teams.splice(state.currentTeamIndex, 1);
+                    state.currentTeamIndex = 0;
+                    saveTeams(); renderTeam();
+                }
+            }
+            
+            function nextTeam() {
+                state.currentTeamIndex = (state.currentTeamIndex + 1) % teams.length;
+                renderTeam();
+            }
+            
+            function prevTeam() {
+                state.currentTeamIndex = (state.currentTeamIndex - 1 + teams.length) % teams.length;
+                renderTeam();
+            }
+            
+            async function renderTeam() {
+                const team = getCurrentTeam();
+                document.getElementById('team-name-display').innerText = team.name;
+                document.getElementById('team-count-display').innerText = `${team.members.length} / 6 Pokémon`;
+                
+                const grid = document.getElementById('team-grid');
+                const empty = document.getElementById('team-empty');
+                grid.innerHTML = '';
+                
+                if (team.members.length === 0) { empty.classList.remove('hidden'); return; }
+                empty.classList.add('hidden');
 
-        window.changeLanguage = (lang) => { currentLanguage = lang; localStorage.setItem('appLanguage', lang); updateInterfaceLanguage(); if (currentPokemon) searchPokemon(currentPokemon.name); else loadRandomEncounter(); };
-        
-        let globalTypeList = [];
-
-        function renderTypeFilters() { const fil = document.getElementById('type-filters'); fil.innerHTML=`<span class="type-badge bg-slate-700 whitespace-nowrap px-4 py-2 text-[10px] cursor-pointer" onclick="window.filterByType(null)">${translations[currentLanguage].all_types}</span>`; typesList.forEach(t => fil.innerHTML+=`<span class="type-badge type-${t} whitespace-nowrap px-4 py-2 text-[10px] opacity-70 cursor-pointer" onclick="window.filterByType('${t}')">${t}</span>`); }
-        
-        function renderGenFiltersList() { 
-            const c = document.getElementById('gen-filters-list'); c.innerHTML = ''; 
-            const btnAll = document.createElement('button');
-            btnAll.className = `whitespace-nowrap px-3 py-1 rounded-full text-[9px] font-bold transition-all border border-slate-700 ${!activeGenListFilter ? 'bg-blue-600 text-white' : 'bg-slate-800 text-gray-400'}`;
-            btnAll.innerText = translations[currentLanguage].all_gens;
-            btnAll.onclick = () => window.filterByGenList(null);
-            c.appendChild(btnAll);
-
-            generations.forEach(gen => { const btn = document.createElement('button'); btn.className = `whitespace-nowrap px-3 py-1 rounded-full text-[9px] font-bold transition-all border border-slate-700 ${activeGenListFilter?.id === gen.id ? 'bg-blue-600 text-white' : 'bg-slate-800 text-gray-400'}`; btn.innerText = gen.name; btn.onclick = () => window.filterByGenList(gen); c.appendChild(btn); }); 
-        }
-
-        function renderGenFilters() { 
-            const c = document.getElementById('gen-filters'); c.innerHTML = ''; 
-            const btnAll = document.createElement('button');
-            btnAll.className = `whitespace-nowrap px-3 py-1 rounded-full text-[9px] font-bold transition-all border border-slate-700 ${currentGenFilter === 'all' ? 'bg-blue-600 text-white' : 'bg-slate-800 text-gray-400'}`;
-            btnAll.innerText = translations[currentLanguage].all_gens;
-            btnAll.onclick = () => { currentGenFilter = 'all'; renderGenFilters(); renderCollection(); };
-            c.appendChild(btnAll);
-
-            generations.forEach(gen => { const btn = document.createElement('button'); btn.className = `whitespace-nowrap px-3 py-1 rounded-full text-[9px] font-bold transition-all border border-slate-700 ${currentGenFilter === gen.id ? 'bg-blue-600 text-white' : 'bg-slate-800 text-gray-400'}`; btn.innerText = gen.name; btn.onclick = () => { currentGenFilter = gen.id; renderGenFilters(); renderCollection(); }; c.appendChild(btn); }); 
-        }
-        
-        window.loadRandomEncounter = async () => { if (!navigator.onLine) { showToast("Estás desconectado."); return; } const randomId = Math.floor(Math.random() * 1025) + 1; const homeImg = document.getElementById('home-img'); const homeName = document.getElementById('home-name'); homeImg.style.opacity = "0.5"; try { const res = await fetch(`${API}pokemon/${randomId}`); const data = await res.json(); const speciesRes = await fetch(data.species.url); const speciesData = await speciesRes.json(); const localizedName = getLocalizedName(speciesData.names); homeImg.src = data.sprites.other['official-artwork'].front_default || data.sprites.front_default; homeName.innerText = localizedName; currentRandomName = data.name; homeImg.style.opacity = "1"; setDynamicBackground(data.types[0].type.name); } catch (e) { console.error(e); } };
-        function getLocalizedName(namesArray) { const langMap = { 'es': 'es', 'en': 'en', 'ja': 'ja-Hrkt' }; const targetLang = langMap[currentLanguage] || 'en'; const entry = namesArray.find(n => n.language.name === targetLang); return entry ? entry.name : namesArray.find(n => n.language.name === 'en').name; }
-        window.goToAnalyzer = () => { if (currentRandomName) searchPokemon(currentRandomName); };
-        window.switchView = (v) => { document.querySelectorAll('.view-content').forEach(el=>el.classList.add('hidden')); document.querySelectorAll('.nav-btn').forEach(b=>{b.classList.remove('active','text-white');b.classList.add('text-gray-400')}); document.getElementById(`view-${v}`).classList.remove('hidden'); document.getElementById(`btn-${v}`).classList.add('active','text-white'); document.getElementById(`btn-${v}`).classList.remove('text-gray-400'); if(v==='list' && currentOffset===0 && !isLoadingList) window.loadMorePokemon(); window.scrollTo(0,0); };
-        window.openSettings = () => { document.getElementById('settings-modal').classList.remove('hidden'); };
-        window.closeSettings = () => document.getElementById('settings-modal').classList.add('hidden');
-        
-        window.searchPokemon = async (n=null) => { if (!navigator.onLine) { showToast("Offline"); return; } const val = n || document.getElementById('pokemonInput').value.toLowerCase().trim(); if(!val) return; window.switchView('analyzer'); showLoading(true); try { const res = await fetch(`${API}pokemon/${val}`); if(!res.ok) throw new Error(); const p = await res.json(); currentPokemon = p; isShiny = false; const [sp, en] = await Promise.all([fetch(p.species.url).then(r=>r.json()), fetch(`${API}pokemon/${p.id}/encounters`).then(r=>r.json())]); const evs = await fetchEvolution(sp.evolution_chain.url); renderAnalyzer(p, evs, en, sp); checkCapturedStatus(); checkTeamStatus(); checkFavoriteStatus(); document.getElementById('analyzer-results').classList.remove('hidden'); } catch(e) { showToast("Error: Pokemon no encontrado"); } finally { showLoading(false); } };
-        window.triggerCamera = () => { if(!navigator.onLine) { showToast("Offline"); return; } document.getElementById('cameraInput').click(); };
-        window.triggerGallery = () => { if(!navigator.onLine) { showToast("Offline"); return; } document.getElementById('galleryInput').click(); };
-        window.processImage = async (e) => { 
-            if (!userApiKey) { showToast(translations[currentLanguage].req_api || "Requiere API Key"); openApiModal(); return; }
-            const f = e.target.files[0]; if(!f) return; 
-            const r = new FileReader(); r.onload = async (ev) => { 
-                document.getElementById('image-to-scan').src = ev.target.result; document.getElementById('scanner-preview').classList.remove('hidden'); document.getElementById('analyzer-results').classList.add('hidden'); window.switchView('analyzer'); 
-                try { 
-                    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${userApiKey}`, { method:'POST', body:JSON.stringify({contents:[{parts:[{text:"Solo nombre del Pokemon, 1 palabra."}, {inlineData:{mimeType:"image/png",data:ev.target.result.split(',')[1]}}]}]}) }); 
-                    const d = await res.json(); 
-                    let txt = d.candidates[0].content.parts[0].text.toLowerCase().replace(/[^a-z]/g,''); 
-                    if(txt) await window.searchPokemon(txt); else showToast("No reconocido."); 
-                } catch(err){ showToast("Error de API Key."); openApiModal(); } finally { document.getElementById('scanner-preview').classList.add('hidden'); } 
-            }; r.readAsDataURL(f); 
-        };
-        
-        window.askBattleStrategy = async () => { 
-            if (!currentPokemon) return; 
-            if(!navigator.onLine) { showToast("Offline"); return; } 
-            if (!userApiKey) { showToast(translations[currentLanguage].req_api || "Requiere API Key"); openApiModal(); return; }
-
-            showLoading(true); const contentDiv = document.getElementById('strategy-content'); contentDiv.innerHTML = '<div class="text-center"><i class="fas fa-circle-notch fa-spin text-3xl text-purple-500"></i></div>'; document.getElementById('strategy-modal').classList.remove('hidden'); const types = currentPokemon.types.map(t => t.type.name).join('/'); const prompts = { es: `Experto Pokémon. Analiza a ${currentPokemon.name} (${types}). Resumen breve en Markdown (Español): 1. Rol 2. Estrategia 3. Debilidad.`, en: `Pokemon Expert. Analyze ${currentPokemon.name} (${types}). Brief Markdown summary: 1. Role 2. Strategy 3. Weakness.`, ja: `ポケモンエキスパートとして ${currentPokemon.name} (${types}) を分析してください。Markdownで簡潔に: 1. 役割 2. 戦略 3. 弱点` }; 
-            try { 
-                const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${userApiKey}`, { method: 'POST', body: JSON.stringify({ contents: [{ parts: [{ text: prompts[currentLanguage] }] }] }) }); 
-                const d = await res.json(); contentDiv.innerHTML = marked.parse(d.candidates[0].content.parts[0].text); 
-            } catch (err) { contentDiv.innerHTML = '<p class="text-red-400">Error de conexión o API Key inválida.</p>'; } finally { showLoading(false); } 
-        };
-        
-        window.closeStrategyModal = () => document.getElementById('strategy-modal').classList.add('hidden');
-        async function fetchEvolution(u) { const d = await fetch(u).then(r=>r.json()); const ch = []; let c = d.chain; while(c) { const i = await fetch(`${API}pokemon/${c.species.name}`).then(r=>r.json()); const s = await fetch(i.species.url).then(r=>r.json()); let details = "Base"; if (c.evolution_details.length > 0) { const det = c.evolution_details[0]; if (det.min_level) details = `Niv. ${det.min_level}`; else if (det.item) details = `Obj: ${det.item.name}`; else if (det.trigger) details = det.trigger.name.replace('-', ' '); } ch.push({name:getLocalizedName(s.names), internalName:c.species.name, img:i.sprites.other['official-artwork'].front_default, detail: details}); c = c.evolves_to[0]; } return ch; }
-        
-        function renderAnalyzer(p, evs, locs, speciesData) { const localizedName = speciesData ? getLocalizedName(speciesData.names) : p.name; document.getElementById('p-name').innerText = localizedName; document.getElementById('p-id').innerText = `#${p.id}`; document.getElementById('p-img').src = p.sprites.other['official-artwork'].front_default; const tb = document.getElementById('p-types'); tb.innerHTML=''; p.types.forEach(t=>tb.innerHTML+=`<span class="type-badge type-${t.type.name}">${t.type.name}</span>`); const wb = document.getElementById('p-weak'); wb.innerHTML='...'; calculateDamage(p.types).then(dm => { wb.innerHTML=''; Object.keys(dm).forEach(k=>{if(dm[k]>1)wb.innerHTML+=`<span class="type-badge type-${k}">${k} x${dm[k]}</span>`}); }); const eb = document.getElementById('p-evo'); eb.innerHTML=''; if(evs) { evs.forEach((e,i)=>{ if(i>0) eb.innerHTML+=`<div class="flex flex-col items-center"><i class="fas fa-chevron-right text-xs text-gray-600 mb-1"></i><span class="text-[8px] text-yellow-500 font-bold">${e.detail}</span></div>`; eb.innerHTML+=`<div onclick="window.searchPokemon('${e.internalName}')" class="flex flex-col items-center cursor-pointer"><img src="${e.img}" class="w-12 h-12 object-contain"><span class="text-[8px] uppercase font-bold">${e.name}</span></div>`; }); } if(p.types.length>0) { setDynamicBackground(p.types[0].type.name); applyTypeColorToButtons(p.types[0].type.name); } if(speciesData) { const flavorEntries = speciesData.flavor_text_entries; let entry = flavorEntries.find(f => f.language.name === 'es'); if(!entry) entry = flavorEntries.find(f => f.language.name === 'en'); const descText = entry ? entry.flavor_text.replace(/\f/g, ' ') : "..."; document.getElementById('p-desc').innerText = `"${descText}"`; renderVarieties(speciesData, p.id); } else { document.getElementById('p-desc').innerText = "..."; } const encContainer = document.getElementById('p-encounters'); encContainer.innerHTML = ''; if(locs && locs.length > 0) { const groupedLocs = {}; locs.forEach(enc => { enc.version_details.forEach(vd => { const vName = vd.version.name; if(!groupedLocs[vName]) groupedLocs[vName] = []; const areaName = enc.location_area.name.replace(/-/g, ' '); if(!groupedLocs[vName].includes(areaName)) groupedLocs[vName].push(areaName); }); }); Object.keys(groupedLocs).forEach(v => { const areas = groupedLocs[v]; const displayAreas = areas.slice(0, 3).join(', ') + (areas.length > 3 ? '...' : ''); const div = document.createElement('div'); div.className = "mb-1"; div.innerHTML = `<span class="text-yellow-500 font-bold uppercase mr-1">${v}:</span> <span class="capitalize text-gray-300">${displayAreas}</span>`; encContainer.appendChild(div); }); } else { encContainer.innerHTML = '<p class="italic text-gray-500">No salvaje.</p>'; } window.applyNature(); }
-        function renderVarieties(speciesData, currentId) { const container = document.getElementById('p-varieties'); const wrapper = document.getElementById('varieties-container'); container.innerHTML = ''; if (!speciesData.varieties || speciesData.varieties.length <= 1) { wrapper.classList.add('hidden'); return; } wrapper.classList.remove('hidden'); speciesData.varieties.forEach(v => { const urlParts = v.pokemon.url.split('/'); const id = urlParts[urlParts.length - 2]; const name = v.pokemon.name; let displayName = name.replace(speciesData.name, '').replace(/-/g, ' ').trim(); if (displayName === '') displayName = 'Base'; if (name.includes('-mega')) displayName = 'Mega ' + (name.includes('-x') ? 'X' : (name.includes('-y') ? 'Y' : '')); if (name.includes('-alola')) displayName = 'Alola'; if (name.includes('-galar')) displayName = 'Galar'; if (name.includes('-hisui')) displayName = 'Hisui'; if (name.includes('-paldea')) displayName = 'Paldea'; if (name.includes('-gmax')) displayName = 'G-Max'; const btn = document.createElement('div'); btn.className = `variety-btn cursor-pointer px-3 py-1 rounded-full text-[10px] font-bold border transition-all ${id == currentId ? 'bg-white text-black border-white' : 'bg-black/40 text-gray-300 border-gray-600 hover:border-white hover:text-white'}`; btn.innerText = displayName; btn.onclick = () => window.searchPokemon(name); container.appendChild(btn); }); }
-        window.applyNature = () => { const sb = document.getElementById('p-stats'); sb.innerHTML=''; const n = natures[document.getElementById('natureSelect').value]; currentPokemon.stats.forEach(s=>{ let c="bg-blue-500"; if(s.stat.name===n.up)c="bg-red-500"; if(s.stat.name===n.down)c="bg-cyan-600"; sb.innerHTML+=`<div class="flex items-center gap-2"><span class="w-8 text-[9px] uppercase font-bold text-gray-400">${s.stat.name.substring(0,3)}</span><div class="stat-bar flex-grow"><div class="stat-fill ${c}" style="width:${(s.base_stat/200)*100}%"></div></div><span class="text-[9px] font-bold w-6 text-right">${s.base_stat}</span></div>`; }); };
-        window.downloadPokemonImage = () => { if(!currentPokemon) return; if(!navigator.onLine) { showToast("Offline"); return; } showLoading(true); const img = new Image(); img.crossOrigin="anonymous"; img.src = document.getElementById('p-img').src + "?t=" + Date.now(); img.onload = () => { const c = document.createElement('canvas'); c.width=img.width; c.height=img.height; c.getContext('2d').drawImage(img,0,0); c.toBlob(b => { const l = document.createElement('a'); l.href=URL.createObjectURL(b); l.download=`pokedex_${currentPokemon.name}.png`; document.body.appendChild(l); l.click(); setTimeout(()=>document.body.removeChild(l),100); showLoading(false); }, 'image/png'); }; img.onerror = () => { showToast("Error"); showLoading(false); }; };
-        window.registerInPokedex = () => { if(!currentPokemon) return; const exists = myCollection.some(p=>p.id===currentPokemon.id); if(exists) { myCollection = myCollection.filter(p=>p.id!==currentPokemon.id); } else { myCollection.push({id:currentPokemon.id,name:currentPokemon.name,sprite:currentPokemon.sprites.other['official-artwork'].front_default}); } localStorage.setItem('myPokedex', JSON.stringify(myCollection)); checkCapturedStatus(); renderCollection(); };
-        
-        window.loadMorePokemon = async () => { 
-            if(isLoadingList) return; isLoadingList=true; document.getElementById('list-loading').classList.remove('hidden'); 
-            try { 
-                let list = [];
-                if (activeTypeFilter) {
-                    if (globalTypeList.length === 0) { const d = await fetch(`${API}type/${activeTypeFilter}`).then(r=>r.json()); globalTypeList = d.pokemon.map(x=>x.pokemon); }
-                    list = globalTypeList.slice(currentOffset, currentOffset+20);
-                } else {
-                    let limit = 20;
-                    if (activeGenListFilter) {
-                        if (currentOffset >= activeGenListFilter.end) { isLoadingList=false; document.getElementById('list-loading').classList.add('hidden'); return; }
-                        if (currentOffset + 20 > activeGenListFilter.end) { limit = activeGenListFilter.end - currentOffset + 1; }
+                for(const p of team.members) {
+                    let weakHtml = '';
+                    if(p.types) {
+                        const defensive = await calculateDamage(p.types);
+                        Object.keys(defensive).forEach(k => { if(defensive[k] > 1) weakHtml += `<span class="type-badge bg-red-900">${k}</span>`; });
                     }
-                    const u = `${API}pokemon?offset=${currentOffset}&limit=${limit}`;
-                    const d = await fetch(u).then(r=>r.json()); list = d.results;
+                    grid.innerHTML += `<div class="glass-card p-3 flex gap-4 items-center relative"><img src="${p.img}" class="w-16 h-16 object-contain cursor-pointer" onclick="app.fetchPokemon('${p.name}')"><div class="flex-grow"><h3 class="font-bold capitalize">${p.name}</h3><div class="flex flex-wrap gap-1 mt-1">${weakHtml || '<span class="text-[8px] text-gray-500">Cargando...</span>'}</div></div><button onclick="app.remTeam(${p.id})" class="text-red-500 p-2"><i class="fas fa-times"></i></button></div>`;
                 }
-                const c = document.getElementById('list-container');
-                list.forEach(i=>{ const id = parseInt(i.url.split('/').filter(Boolean).pop()); if(id<10000) c.appendChild(createCard(p={name:i.name, id:id, sprite:`https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${id}.png`})); }); 
-                currentOffset+=20; 
-            } catch(e){} finally { isLoadingList=false; document.getElementById('list-loading').classList.add('hidden'); } 
-        };
-        
-        function createCard(p) { const d = document.createElement('div'); d.className='glass-card p-2 flex flex-col items-center active:scale-95 transition-transform cursor-pointer'; d.onclick=()=>window.searchPokemon(p.name); d.innerHTML=`<span class="text-[8px] text-gray-500 self-start font-bold">#${p.id}</span><img src="${p.sprite}" class="w-20 h-20 object-contain"><span class="text-[10px] capitalize font-bold mt-1 truncate w-full text-center">${p.name}</span>`; return d; }
-        
-        window.filterByType = async (t) => { activeTypeFilter=t; activeGenListFilter=null; globalTypeList = []; renderGenFiltersList(); currentOffset=0; document.getElementById('list-container').innerHTML=''; if(t === null) activeTypeFilter = null; window.loadMorePokemon(); };
-        window.filterByGenList = (gen) => { activeGenListFilter = gen; activeTypeFilter = null; renderTypeFilters(); renderGenFiltersList(); if(gen === null) currentOffset = 0; else currentOffset = gen.start - 1; document.getElementById('list-container').innerHTML=''; window.loadMorePokemon(); };
-        window.toggleShiny = () => { isShiny=!isShiny; const s=currentPokemon.sprites.other['official-artwork']; document.getElementById('p-img').src=isShiny?(s.front_shiny||s.front_default):s.front_default; };
-        window.playCry = () => { if(currentPokemon?.cries){new Audio(currentPokemon.cries.latest).play();} };
-        async function calculateDamage(ts) { const m={}; for(const t of ts){const d=await fetch(t.type.url).then(r=>r.json()); d.damage_relations.double_damage_from.forEach(x=>m[x.name]=(m[x.name]||1)*2); d.damage_relations.half_damage_from.forEach(x=>m[x.name]=(m[x.name]||1)*0.5); d.damage_relations.no_damage_from.forEach(x=>m[x.name]=0); } return m; }
-        function checkCapturedStatus() { const e = myCollection.some(p=>p.id===currentPokemon.id); document.getElementById('capture-status').classList.toggle('hidden',!e); const b=document.getElementById('btn-register'); b.className=`col-span-2 py-3 rounded-lg font-bold text-xs uppercase shadow-lg flex items-center justify-center gap-2 transition-all ${e?'bg-red-800 hover:bg-red-900':'bg-green-600 hover:bg-green-700'}`; b.innerHTML=e?`<i class="fas fa-trash"></i> <span id="txt-release">${translations[currentLanguage].release}</span>`:`<i class="fas fa-plus-circle"></i> <span id="txt-save-btn">${translations[currentLanguage].save}</span>`; applyTypeColorToButtons(currentPokemon.types[0].type.name); }
-        function showLoading(s) { document.getElementById('global-loading').classList.toggle('hidden',!s); }
-        
-        window.onscroll = () => { if(!document.getElementById('view-list').classList.contains('hidden')) { if ((window.innerHeight + window.scrollY) >= document.body.offsetHeight - 400) { window.loadMorePokemon(); } } };
-        document.getElementById('pokemonInput').addEventListener('keypress',e=>{if(e.key==='Enter')window.searchPokemon()});
-
-        window.toggleTeamMember = () => { if(!currentPokemon) return; const exists = myTeam.some(p => p.id === currentPokemon.id); if (exists) { myTeam = myTeam.filter(p => p.id !== currentPokemon.id); } else { if (myTeam.length >= 6) { alert(translations[currentLanguage].team_full); return; } myTeam.push({id: currentPokemon.id, name: currentPokemon.name, types: currentPokemon.types, sprite: currentPokemon.sprites.other['official-artwork'].front_default}); } localStorage.setItem('myTeam', JSON.stringify(myTeam)); checkTeamStatus(); renderTeam(); };
-        function checkTeamStatus() { const exists = myTeam.some(p => p.id === currentPokemon.id); const btn = document.getElementById('btn-team-add'); const t = translations[currentLanguage]; if (exists) { btn.innerHTML = `<i class="fas fa-user-minus"></i> ${t.remove_team}`; } else { btn.innerHTML = `<i class="fas fa-user-plus"></i> ${t.add_team}`; } applyTypeColorToButtons(currentPokemon.types[0].type.name); }
-        async function renderTeam() { const c = document.getElementById('team-container'); c.innerHTML = ''; if (myTeam.length === 0) { document.getElementById('empty-team').classList.remove('hidden'); return; } document.getElementById('empty-team').classList.add('hidden'); const t = translations[currentLanguage]; for (const p of myTeam) { const card = document.createElement('div'); card.className = "glass-card p-3 flex gap-4 items-center relative"; const defensive = await calculateDamage(p.types); const offensive = await calculateOffensive(p.types); let weakHtml = ''; Object.keys(defensive).forEach(k => { if(defensive[k] > 1) weakHtml += `<span class="type-badge type-${k}">${k}</span>`; }); let strongHtml = ''; offensive.forEach(k => strongHtml += `<span class="type-badge type-${k}">${k}</span>`); card.innerHTML = `<div class="flex flex-col items-center min-w-[80px] cursor-pointer" onclick="window.searchPokemon('${p.name}')"><img src="${p.sprite}" class="w-16 h-16 object-contain"><span class="text-[10px] font-bold capitalize mt-1 text-white">${p.name}</span></div><div class="flex-grow flex flex-col gap-2"><div class="flex flex-col"><span class="text-[8px] text-green-400 font-bold uppercase mb-1"><i class="fas fa-fist-raised"></i> ${t.strong_vs}</span><div class="flex flex-wrap gap-1">${strongHtml || '-'}</div></div><div class="flex flex-col"><span class="text-[8px] text-red-400 font-bold uppercase mb-1"><i class="fas fa-shield-alt"></i> ${t.weak_vs}</span><div class="flex flex-wrap gap-1">${weakHtml || '-'}</div></div></div><button onclick="removeFromTeam(${p.id})" class="absolute top-2 right-2 text-red-500 hover:text-red-400"><i class="fas fa-times-circle"></i></button>`; c.appendChild(card); } }
-        async function calculateOffensive(types) { const effective = new Set(); for (const t of types) { const d = await fetch(t.type.url).then(r => r.json()); d.damage_relations.double_damage_to.forEach(x => effective.add(x.name)); } return Array.from(effective); }
-        window.removeFromTeam = (id) => { myTeam = myTeam.filter(p => p.id !== id); localStorage.setItem('myTeam', JSON.stringify(myTeam)); renderTeam(); if (currentPokemon && currentPokemon.id === id) checkTeamStatus(); };
-
-        window.toggleFavorite = () => { if(!currentPokemon) return; const exists = myFavorites.some(p => p.id === currentPokemon.id); if (exists) { myFavorites = myFavorites.filter(p => p.id !== currentPokemon.id); } else { myFavorites.push({id: currentPokemon.id, name: currentPokemon.name, sprite: currentPokemon.sprites.other['official-artwork'].front_default}); } localStorage.setItem('myFavorites', JSON.stringify(myFavorites)); checkFavoriteStatus(); if (collectionMode === 'favorites') renderCollection(); };
-        function checkFavoriteStatus() { const exists = myFavorites.some(p => p.id === currentPokemon.id); const icon = document.getElementById('icon-fav'); if (exists) { icon.classList.remove('text-gray-500'); icon.classList.add('text-pink-500'); icon.style.color = '#ec4899'; } else { icon.classList.remove('text-pink-500'); icon.classList.add('text-gray-500'); icon.style.color = ''; } }
-
-        window.setCollectionMode = (mode) => { collectionMode = mode; document.getElementById('btn-mode-captured').className = `px-3 py-1 rounded-full text-[10px] font-bold transition-all ${mode === 'captured' ? 'bg-green-600 text-white' : 'text-gray-400 hover:text-white'}`; document.getElementById('btn-mode-favorites').className = `px-3 py-1 rounded-full text-[10px] font-bold transition-all ${mode === 'favorites' ? 'bg-pink-600 text-white' : 'text-gray-400 hover:text-white'}`; document.getElementById('btn-mode-pokedex').className = `px-3 py-1 rounded-full text-[10px] font-bold transition-all ${mode === 'pokedex' ? 'bg-blue-600 text-white' : 'text-gray-400 hover:text-white'}`; renderCollection(); }
-        async function renderCollection() { const container = document.getElementById('collection-container'); container.innerHTML = ''; const loading = document.getElementById('pokedex-loading'); const empty = document.getElementById('empty-collection');
-            if (collectionMode === 'captured') { loading.classList.add('hidden'); document.getElementById('gen-filters').classList.add('hidden'); document.getElementById('collection-count').innerText = `${myCollection.length}`; if (myCollection.length === 0) { empty.classList.remove('hidden'); document.getElementById('txt-empty').innerText = translations[currentLanguage].empty; } else { empty.classList.add('hidden'); myCollection.sort((a,b)=>a.id-b.id).forEach(p => container.appendChild(createCard(p))); } } 
-            else if (collectionMode === 'favorites') { loading.classList.add('hidden'); document.getElementById('gen-filters').classList.add('hidden'); document.getElementById('collection-count').innerText = `${myFavorites.length}`; if (myFavorites.length === 0) { empty.classList.remove('hidden'); document.getElementById('txt-empty').innerText = translations[currentLanguage].empty; } else { empty.classList.add('hidden'); myFavorites.sort((a,b)=>a.id-b.id).forEach(p => container.appendChild(createCard(p))); } } 
-            else { empty.classList.add('hidden'); document.getElementById('gen-filters').classList.remove('hidden'); loading.classList.remove('hidden'); const gen = generations.find(g => g.id === currentGenFilter) || generations[0]; 
-                let start = 1; let end = 1025; let name = "National";
-                if (currentGenFilter !== 'all') { start = gen.start; end = gen.end; name = gen.name; }
-                document.getElementById('collection-count').innerText = `${name}: ${start} - ${end}`;
-                const capturedIds = new Set(myCollection.map(p => p.id));
-                let html = '';
-                for (let i = start; i <= end; i++) {
-                    const isCaught = capturedIds.has(i);
-                    const spriteUrl = `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${i}.png`;
-                    const imgClass = isCaught ? 'w-20 h-20 object-contain drop-shadow-md' : 'w-20 h-20 object-contain pokemon-silhouette grayscale brightness-0 opacity-50';
-                    const clickAction = isCaught ? `onclick="window.searchPokemon('${i}')"` : '';
-                    const containerClass = isCaught ? 'cursor-pointer hover:bg-white/10' : 'opacity-70';
-                    const finalImgClass = isCaught ? 'w-20 h-20 object-contain drop-shadow-md animate-float' : 'w-20 h-20 object-contain brightness-0 contrast-200 opacity-60';
-                    html += `<div class="glass-card p-2 flex flex-col items-center justify-center relative ${containerClass}" ${clickAction}><span class="text-[8px] text-gray-500 absolute top-2 left-2 font-bold">#${i}</span><img src="${spriteUrl}" class="${finalImgClass}" loading="lazy"></div>`;
-                }
-                container.innerHTML = html; loading.classList.add('hidden'); 
             }
-        }
+
+            function toggleTeam() {
+                if(!state.currentP) return;
+                const p = state.currentP;
+                const team = getCurrentTeam();
+                
+                if(team.members.some(x => x.id === p.id)) {
+                    team.members = team.members.filter(x => x.id !== p.id);
+                } else {
+                    if(team.members.length >= 6) return showToast(txts[state.lang].team_full);
+                    team.members.push({
+                        id: p.id, 
+                        name: p.name, 
+                        img: p.sprites.other['official-artwork'].front_default,
+                        types: p.types // Guardamos tipos para analisis offline
+                    });
+                }
+                saveTeams();
+                updBtn();
+                // Si estamos en vista equipo, refrescar
+                renderTeam();
+            }
+            
+            function remTeam(id) {
+                const team = getCurrentTeam();
+                team.members = team.members.filter(x => x.id !== id);
+                saveTeams();
+                renderTeam();
+            }
+
+            // --- FETCH & SEARCH ---
+            async function getJson(url) { try { return await (await fetch(url)).json(); } catch { return null; } }
+            async function loadRandom() {
+                const id = Math.floor(Math.random() * 1025) + 1;
+                const p = await getJson(`${API}pokemon/${id}`);
+                if(p) {
+                    state.currentP = p;
+                    document.getElementById('home-img').src = p.sprites.other['official-artwork'].front_default || p.sprites.front_default;
+                    document.getElementById('home-name').innerText = p.name;
+                    document.getElementById('retry-container').classList.add('hidden');
+                    setBg(p.types[0].type.name);
+                } else document.getElementById('retry-container').classList.remove('hidden');
+            }
+            async function searchManual() { const q = document.getElementById('searchInput').value.trim().toLowerCase(); if(q) fetchPokemon(q); }
+            async function fetchPokemon(q) {
+                const p = await getJson(`${API}pokemon/${q}`);
+                if(p) { const [sp, locs] = await Promise.all([ getJson(p.species.url), getJson(`${API}pokemon/${p.id}/encounters`) ]); renderDetail(p, sp, locs); nav('analyzer'); } else showToast("No encontrado.");
+            }
+
+            // --- RENDER DETAIL ---
+            function renderDetail(p, sp, locs) {
+                state.currentP = p; state.shiny = false;
+                document.getElementById('result-card').classList.remove('hidden');
+                
+                const img = p.sprites.other['official-artwork'].front_default || p.sprites.front_default;
+                document.getElementById('det-img').src = img;
+                
+                document.getElementById('det-name').innerText = getLocName(sp);
+                document.getElementById('det-id').innerText = `#${p.id}`;
+                
+                const tDiv = document.getElementById('det-types'); tDiv.innerHTML = '';
+                p.types.forEach(t => {
+                    const col = typeCols[t.type.name] || '#666';
+                    const name = state.lang === 'es' ? (typeNamesEs[t.type.name] || t.type.name) : t.type.name;
+                    tDiv.innerHTML += `<span class="type-badge" style="background-color:${col}">${name}</span>`;
+                });
+                setBg(p.types[0].type.name);
+                applyBtnColor(p.types[0].type.name);
+
+                if(sp) {
+                    const ent = sp.flavor_text_entries.find(e => e.language.name === state.lang) || sp.flavor_text_entries.find(e => e.language.name === 'en');
+                    document.getElementById('det-desc').innerText = ent ? ent.flavor_text.replace(/\f/g, ' ') : "...";
+                    
+                    const vBox = document.getElementById('varieties-container');
+                    const vCont = document.getElementById('det-varieties');
+                    if(sp.varieties.length > 1) {
+                        vBox.classList.remove('hidden'); vCont.innerHTML = '';
+                        sp.varieties.forEach(v => {
+                            const n = v.pokemon.name.replace(sp.name,'').replace(/-/g,' ').trim() || 'Base';
+                            vCont.innerHTML += `<button onclick="app.fetchPokemon('${v.pokemon.name}')" class="variety-btn">${n}</button>`;
+                        });
+                    } else vBox.classList.add('hidden');
+
+                    fetchEvo(sp.evolution_chain.url);
+                }
+
+                const sDiv = document.getElementById('det-stats'); sDiv.innerHTML = '';
+                p.stats.forEach(s => {
+                    const w = Math.min(100, (s.base_stat/200)*100);
+                    sDiv.innerHTML += `<div class="flex items-center text-xs mb-1"><span class="w-10 uppercase text-gray-400 font-bold">${s.stat.name.substring(0,2)}</span><div class="flex-grow bg-slate-700 h-1.5 rounded-full mx-2"><div class="bg-blue-500 h-1.5 rounded-full" style="width:${w}%"></div></div><span class="w-6 text-right font-bold">${s.base_stat}</span></div>`;
+                });
+
+                const lDiv = document.getElementById('det-locs'); lDiv.innerHTML = '';
+                if(locs && locs.length) locs.slice(0,4).forEach(l => lDiv.innerHTML += `<div class="mb-1 capitalize">• ${l.location_area.name.replace(/-/g,' ')}</div>`);
+                else lDiv.innerHTML = "<i class='text-gray-500'>No salvaje.</i>";
+
+                updBtn();
+            }
+
+            async function fetchEvo(url) {
+                const d = await getJson(url);
+                if(!d) return;
+                const cDiv = document.getElementById('det-evo'); cDiv.innerHTML = '';
+                let curr = d.chain;
+                while(curr) {
+                    const id = curr.species.url.split('/')[6];
+                    const img = `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${id}.png`;
+                    cDiv.innerHTML += `<div onclick="app.fetchPokemon('${curr.species.name}')" class="flex flex-col items-center cursor-pointer min-w-[50px]"><img src="${img}" class="w-10 h-10 object-contain"><span class="text-[8px] font-bold capitalize">${curr.species.name}</span></div>`;
+                    if(curr.evolves_to.length) { cDiv.innerHTML += `<i class="fas fa-chevron-right text-xs text-gray-500 mx-1"></i>`; curr = curr.evolves_to[0]; } else curr = null;
+                }
+            }
+
+            // --- HELPERS ---
+            function openApiModal() { document.getElementById('api-modal').classList.remove('hidden'); if(state.userApiKey) document.getElementById('api-key-input').value = state.userApiKey; }
+            function closeApiModal() { document.getElementById('api-modal').classList.add('hidden'); }
+            function saveApiKey() { const key = document.getElementById('api-key-input').value.trim(); if(key) { state.userApiKey = key; localStorage.setItem('gemini_api_key', key); closeApiModal(); showToast("Clave guardada."); } else showToast("Inválida."); }
+            function triggerCamera() { document.getElementById('camInput').click(); }
+            function triggerGallery() { document.getElementById('galInput').click(); }
+            function handleImage(e) { if(!state.userApiKey) { showToast(txts[state.lang].req_api||"Requiere API Key"); openApiModal(); return; } const f = e.target.files[0]; if(!f) return; const r = new FileReader(); r.onload = async (ev) => { document.getElementById('ai-loading').classList.remove('hidden'); document.getElementById('preview-img').src = ev.target.result; document.getElementById('result-card').classList.add('hidden'); try { const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${state.userApiKey}`, { method: 'POST', body: JSON.stringify({ contents: [{ parts: [{ text: "Pokemon Name Only (1 word):" }, { inlineData: { mimeType: "image/png", data: ev.target.result.split(',')[1] } }] }] }) }); const d = await res.json(); fetchPokemon(d.candidates[0].content.parts[0].text.trim().toLowerCase().replace(/[^a-z]/g, '')); } catch(err) { showToast("Error IA"); openApiModal(); } finally { document.getElementById('ai-loading').classList.add('hidden'); } }; r.readAsDataURL(f); }
+            async function askAI() { if(!state.currentP) return; if(!state.userApiKey) { showToast("Requiere API Key"); openApiModal(); return; } document.getElementById('modal-ai').classList.remove('hidden'); document.getElementById('ai-content').innerHTML = "Pensando..."; try { const p = `Estrategia breve para ${state.currentP.name}. Rol, Objeto, Moveset. Idioma: ${state.lang}`; const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${state.userApiKey}`, { method: 'POST', body: JSON.stringify({ contents: [{ parts: [{ text: p }] }] }) }); const d = await res.json(); document.getElementById('ai-content').innerHTML = marked.parse(d.candidates[0].content.parts[0].text); } catch(e) { document.getElementById('ai-content').innerText = "Error IA."; } }
+            
+            function renderFilters() { const tf = document.getElementById('type-filters-list'); if(tf) { tf.innerHTML = ''; types.forEach(t => { const name = state.lang === 'es' ? (typeNamesEs[t] || t) : t; tf.innerHTML += `<button onclick="app.filterListType('${t}')" class="px-2 py-1 rounded text-[10px] uppercase font-bold text-black m-0.5" style="background:${typeCols[t]}">${name}</button>`; }); } const gf = document.getElementById('gen-filters-list'); if(gf) { gf.innerHTML = `<button onclick="app.filterListGen(null)" class="px-3 py-1 bg-blue-600 rounded-full text-xs font-bold whitespace-nowrap shadow-md flex-shrink-0 text-white-force"><span id="txt-all-filter">TODOS</span></button>`; gens.forEach(g => gf.innerHTML += `<button onclick="app.filterListGen(${g.id})" class="px-3 py-1 bg-slate-700 rounded-full text-xs font-bold whitespace-nowrap shadow-md flex-shrink-0 text-gray-300">${g.name}</button>`); } }
+            async function loadMoreList() { let limit = 20; if(state.listGenLimit && state.offset >= state.listGenLimit.end) return; let url = `${API}pokemon?offset=${state.offset}&limit=${limit}`; if(state.typeFilter) url = `${API}type/${state.typeFilter}`; const d = await getJson(url); if(d) { const grid = document.getElementById('list-grid'); let list = state.typeFilter ? d.pokemon.map(x=>x.pokemon) : d.results; if(state.typeFilter) list = list.slice(state.offset, state.offset+20); list.forEach(i => { const id = parseInt(i.url.split('/')[6]); if(state.listGenLimit && id > state.listGenLimit.end) return; if(id < 10000) grid.appendChild(createCard({name:i.name, id:id, img:`https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${id}.png`})); }); state.offset += 20; } }
+            function filterListGen(id) { document.getElementById('list-grid').innerHTML = ''; state.typeFilter = null; if(id === null) { state.offset = 0; state.listGenLimit = null; } else { const g = gens.find(x => x.id === id); state.offset = g.start - 1; state.listGenLimit = g; } loadMoreList(); }
+            function filterListType(t) { document.getElementById('list-grid').innerHTML = ''; state.typeFilter = t; state.offset = 0; state.listGenLimit = null; loadMoreList(); }
+            function setCollMode(m) { state.collMode = m; ['cap','fav','dex'].forEach(k => { const el = document.getElementById(`mode-${k}`); if(el) el.className = (k === (m==='captured'?'cap':(m==='fav'?'fav':'dex'))) ? "px-4 py-1 rounded-full text-xs font-bold bg-green-600 text-white-force" : "px-4 py-1 rounded-full text-xs font-bold bg-slate-700 text-gray-400"; }); const cf = document.getElementById('coll-gen-filters'); if(m==='dex') { cf.classList.remove('hidden'); cf.innerHTML = `<button onclick="app.setCollGen(null)" class="px-3 py-1 bg-slate-700 rounded-full text-[10px] font-bold whitespace-nowrap flex-shrink-0 text-white">TODOS</button>`; gens.forEach(g => cf.innerHTML += `<button onclick="app.setCollGen(${g.id})" class="px-3 py-1 bg-slate-700 rounded-full text-[10px] whitespace-nowrap flex-shrink-0 text-gray-300">${g.name}</button>`); } else cf.classList.add('hidden'); renderColl(); }
+            function renderColl() { const grid = document.getElementById('coll-grid'); grid.innerHTML = ''; const empty = document.getElementById('coll-empty'); if(state.collMode === 'dex') { empty.classList.add('hidden'); const start = state.collGen ? state.collGen.start : 1; const end = state.collGen ? state.collGen.end : 151; const caught = new Set(data.coll.map(p => p.id)); let html = ''; for(let i=start; i<=Math.min(end, start+200); i++) { const isC = caught.has(i); const img = `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${i}.png`; const style = isC ? '' : 'filter:brightness(0) opacity(0.3);'; const click = isC ? `onclick="app.fetchPokemon('${i}')"` : ''; html += `<div class="glass-card p-1 flex items-center justify-center relative h-20" ${click}><span class="absolute top-1 left-1 text-[8px] text-gray-500">#${i}</span><img src="${img}" class="w-14 h-14 object-contain" style="${style}" loading="lazy"></div>`; } grid.innerHTML = html; } else { let src = state.collMode === 'captured' ? data.coll : data.fav; if(src.length===0) { empty.classList.remove('hidden'); return; } empty.classList.add('hidden'); src.forEach(p => grid.appendChild(createCard(p))); } }
+            function setCollGen(id) { state.collGen = gens.find(g => g.id === id); renderColl(); }
+            function updBtn() { if(!state.currentP) return; const pid = state.currentP.id; const inTeam = getCurrentTeam().members.some(x=>x.id===pid); const inColl = data.coll.some(x=>x.id===pid); const inFav = data.fav.some(x=>x.id===pid); const t = txts[state.lang]; const btT = document.getElementById('btn-team'); btT.innerText = inTeam ? t.remTeam : `${t.addTeam} (${getCurrentTeam().name})`; btT.className = inTeam ? "w-full bg-red-600 py-3 rounded-xl text-xs font-bold uppercase shadow-lg hover:bg-red-700 transition-colors text-white-force mb-2 dynamic-btn" : "w-full bg-slate-700 py-3 rounded-xl text-xs font-bold uppercase shadow-lg hover:bg-slate-600 transition-colors text-white mb-2 dynamic-btn"; const btC = document.getElementById('btn-coll'); btC.innerText = inColl ? t.relBtn : t.capBtn; btC.className = inColl ? "w-full bg-red-800 py-3 rounded-xl text-xs font-bold uppercase shadow-lg hover:bg-red-900 transition-colors text-white mb-3 dynamic-btn" : "w-full bg-green-600 py-3 rounded-xl text-xs font-bold uppercase shadow-lg hover:bg-green-500 transition-colors text-white mb-3 dynamic-btn"; document.getElementById('fav-icon').className = inFav ? "fas fa-heart text-pink-500" : "far fa-heart text-gray-400"; }
+            function save() { localStorage.setItem('myColl', JSON.stringify(data.coll)); localStorage.setItem('myFavs', JSON.stringify(data.fav)); }
+            function setBg(type) { const bg = document.getElementById('bg-gradient'); const pLayer = document.getElementById('particles-layer'); pLayer.innerHTML = ''; const map = { fire: 'bg-fire', water: 'bg-water', grass: 'bg-grass', electric: 'bg-electric', psychic: 'bg-psychic', ice: 'bg-ice' }; bg.className = map[type] || 'bg-default'; const pMap = { fire: 'p-ember', water: 'p-bubble', grass: 'p-leaf', electric: 'p-spark', ice: 'p-snow' }; if(pMap[type]) { for(let i=0; i<15; i++) { const el = document.createElement('div'); el.classList.add('particle', pMap[type]); el.style.left = Math.random()*100+'%'; el.style.animationDuration = (Math.random()*5+4)+'s'; pLayer.appendChild(el); } } }
+            function applyBtnColor(type) { const c = typeCols[type] || '#475569'; document.querySelectorAll('.dynamic-btn').forEach(b => { if(!b.id.includes('team') && !b.id.includes('coll')) { b.style.backgroundColor = c; b.style.borderColor = 'rgba(255,255,255,0.2)'; } }); }
+            function getLocName(sp) { if(!sp) return state.currentP.name; const n = sp.names.find(x => x.language.name === state.lang); return n ? n.name : state.currentP.name; }
+            function toggleCollection() { if(!state.currentP) return; const p = state.currentP; if(data.coll.some(x=>x.id===p.id)) data.coll = data.coll.filter(x=>x.id!==p.id); else data.coll.push({id:p.id, name:p.name, img:p.sprites.other['official-artwork'].front_default}); save(); updBtn(); }
+            function toggleFav() { if(!state.currentP) return; const p = state.currentP; if(data.fav.some(x=>x.id===p.id)) data.fav = data.fav.filter(x=>x.id!==p.id); else data.fav.push({id:p.id, name:p.name, img:p.sprites.other['official-artwork'].front_default}); save(); updBtn(); }
+            function changeLang(l) { state.lang = l; localStorage.setItem('lang', l); translate(); }
+            function toggleTheme() { state.theme = state.theme === 'light' ? 'dark' : 'light'; localStorage.setItem('theme', state.theme); applyTheme(); }
+            function applyTheme() { if(state.theme === 'light') document.body.classList.add('light-mode'); else document.body.classList.remove('light-mode'); }
+            function setTxt(id, text) { const el = document.getElementById(id); if (el) el.innerText = text; }
+            function translate() { const t = txts[state.lang]; setTxt('txt-wild-encounter', t.wild); setTxt('txt-tap-analyze', t.tap); setTxt('home-name', state.currentP ? state.currentP.name : "???"); setTxt('txt-search-another', t.other); const navMap = { home: 'Inicio', analyzer: 'Scanner', team: 'Equipo', list: 'Lista', collection: 'Cajas', settings: 'Ajustes' }; if(state.lang === 'en') { navMap.home='Home'; navMap.analyzer='Scanner'; navMap.team='Team'; navMap.list='Dex'; navMap.collection='Storage'; navMap.settings='Settings'; } if(state.lang === 'ja') { navMap.home='ホーム'; navMap.analyzer='スキャン'; navMap.team='チーム'; navMap.list='図鑑'; navMap.collection='ボックス'; navMap.settings='設定'; } setTxt('lbl-nav-home', navMap.home); setTxt('lbl-nav-analyzer', navMap.analyzer); setTxt('lbl-nav-team', navMap.team); setTxt('lbl-nav-list', navMap.list); setTxt('lbl-nav-collection', navMap.collection); setTxt('lbl-nav-settings', navMap.settings); setTxt('txt-analyzing', t.analyzing); setTxt('txt-shiny', t.shiny); setTxt('txt-sound', t.sound); setTxt('txt-strategy', t.ia); setTxt('txt-download', t.dl); setTxt('txt-stats', t.stat); setTxt('txt-evolution', t.evo); setTxt('txt-locations', t.loc); setTxt('txt-encyclopedia', t.list); setTxt('txt-collection', t.coll); setTxt('coll-empty', t.empty); setTxt('txt-settings-title', t.conf); setTxt('txt-my-team', t.my_team); setTxt('team-empty', t.team_empty); setTxt('mode-cap', t.cap); setTxt('mode-fav', t.fav); setTxt('mode-dex', t.dex); setTxt('txt-all', t.all); setTxt('txt-all-filter', t.all); if(state.currentP) updBtn(); }
+            function toggleShiny() { if(state.currentP) { state.shiny = !state.shiny; document.getElementById('det-img').src = state.shiny ? state.currentP.sprites.other['official-artwork'].front_shiny : state.currentP.sprites.other['official-artwork'].front_default; } }
+            function playCry() { if(state.currentP) new Audio(state.currentP.cries.latest).play(); }
+            function downloadImage() { if(state.currentP) { const a = document.createElement('a'); a.href = document.getElementById('det-img').src; a.download = `poke_${state.currentP.name}.png`; a.click(); } }
+            function hardReset() { if(confirm("Reset?")) { localStorage.clear(); location.reload(); } }
+            async function calculateDamage(types){const m={};for(const t of types){const d=await getJson(t.type.url);d.damage_relations.double_damage_from.forEach(x=>m[x.name]=(m[x.name]||1)*2);d.damage_relations.half_damage_from.forEach(x=>m[x.name]=(m[x.name]||1)*0.5);d.damage_relations.no_damage_from.forEach(x=>m[x.name]=0);}return m;}
+
+            return {
+                init, nav, loadRandom, goToDetail: ()=>fetchPokemon(state.currentP.name), searchManual, fetchPokemon,
+                triggerCamera, triggerGallery, handleImage, askAI,
+                toggleTeam, toggleCollection, toggleFav, remTeam, setCollMode, setCollGen: id => { state.collGen = gens.find(g=>g.id===id); renderColl(); }, 
+                loadMoreList, filterListGen, filterListType,
+                changeLang, toggleTheme, hardReset, toggleShiny, playCry, downloadImage, openApiModal, closeApiModal, saveApiKey,
+                prevTeam, nextTeam, createNewTeam, deleteCurrentTeam, renameCurrentTeam,
+                openTeamInput, closeTeamModal, confirmTeamAction // Agregados para el fix
+            };
+        })();
+
+        window.onload = app.init;
+        const searchInputEl = document.getElementById('searchInput');
+        if (searchInputEl) { searchInputEl.addEventListener('keypress', (e) => { if(e.key === 'Enter') app.searchManual(); }); }
+        window.onscroll = () => { if(!document.getElementById('view-list').classList.contains('hidden') && (window.innerHeight + window.scrollY) >= document.body.offsetHeight - 200) app.loadMoreList(); };
     </script>
 </body>
 </html>
