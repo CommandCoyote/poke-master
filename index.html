@@ -80,6 +80,24 @@
         body.light-mode .nav-btn span { color: #64748b; }
         body.light-mode .nav-btn.active span { color: #ef4444; }
         body.light-mode .bg-green-600, body.light-mode .bg-red-600, body.light-mode .bg-blue-600, body.light-mode .bg-purple-600, body.light-mode .type-badge, body.light-mode .text-white-force { color: white !important; }
+
+        /* Suggestions Dropdown */
+        #search-suggestions {
+            background-color: rgba(30, 41, 59, 0.95);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-top: none;
+        }
+        body.light-mode #search-suggestions {
+            background-color: rgba(255, 255, 255, 0.95);
+            border-color: rgba(0, 0, 0, 0.1);
+            color: #1e293b;
+        }
+        .suggestion-item { padding: 10px 15px; cursor: pointer; border-bottom: 1px solid rgba(255,255,255,0.05); text-transform: capitalize; }
+        .suggestion-item:last-child { border-bottom: none; }
+        .suggestion-item:hover { background-color: rgba(255,255,255,0.1); }
+        body.light-mode .suggestion-item { border-bottom: 1px solid rgba(0,0,0,0.05); }
+        body.light-mode .suggestion-item:hover { background-color: rgba(0,0,0,0.05); }
     </style>
 </head>
 <body class="pb-24 select-none">
@@ -96,7 +114,7 @@
     <!-- Barra de Estado -->
     <div id="status-bar" class="fixed top-0 left-0 w-full bg-black/60 z-50 px-4 py-1 flex justify-between items-center text-[10px] text-gray-400 backdrop-blur-sm">
         <span id="connection-status" class="text-green-400">● En línea</span>
-        <span>v106.1 Fix</span>
+        <span>v107.0 Auto-Suggest</span>
     </div>
 
     <!-- VISTA: HOME -->
@@ -118,7 +136,6 @@
 
             <h1 id="home-name" class="header-font text-4xl font-bold capitalize text-white mb-4 drop-shadow-lg">???</h1>
             
-            <!-- Botón de reintento si falla la carga -->
             <div id="retry-container" class="hidden mb-4">
                 <p class="text-red-400 text-xs mb-2">⚠ Error de Datos</p>
                 <button onclick="app.loadRandom()" class="px-4 py-2 bg-red-600 rounded-lg text-xs font-bold text-white">Reintentar Conexión</button>
@@ -132,8 +149,14 @@
 
     <!-- VISTA: ANALIZADOR -->
     <div id="view-analyzer" class="view-section hidden pt-14 px-4 pb-24">
-        <div class="glass-card p-2 flex gap-2 mb-4 sticky top-4 z-40 bg-slate-900/80 backdrop-blur-xl border-slate-700 shadow-xl">
-            <input type="text" id="searchInput" placeholder="Nombre o ID..." class="bg-transparent w-full outline-none px-2 text-sm font-bold placeholder-gray-500 text-white">
+        <!-- BUSCADOR CON AUTOCOMPLETADO -->
+        <div class="glass-card p-2 flex gap-2 mb-4 sticky top-4 z-40 bg-slate-900/80 backdrop-blur-xl border-slate-700 shadow-xl relative">
+            <div class="relative flex-grow">
+                <input type="text" id="searchInput" placeholder="Nombre o ID..." class="bg-transparent w-full outline-none px-2 text-sm font-bold placeholder-gray-500 text-white" autocomplete="off">
+                <!-- SUGERENCIAS -->
+                <div id="search-suggestions" class="hidden absolute top-full left-0 w-full mt-2 rounded-xl shadow-xl max-h-48 overflow-y-auto z-50"></div>
+            </div>
+            
             <button onclick="app.searchManual()" class="bg-red-600 w-10 h-10 rounded-lg flex-shrink-0 flex items-center justify-center shadow-lg active:scale-95 text-white-force"><i class="fas fa-search"></i></button>
             <button onclick="app.triggerCamera()" class="bg-blue-600 w-10 h-10 rounded-lg flex-shrink-0 flex items-center justify-center shadow-lg active:scale-95 text-white-force"><i class="fas fa-camera"></i></button>
             <button onclick="app.triggerGallery()" class="bg-purple-600 w-10 h-10 rounded-lg flex-shrink-0 flex items-center justify-center shadow-lg active:scale-95 text-white-force"><i class="fas fa-image"></i></button>
@@ -272,7 +295,7 @@
                     <i class="fas fa-key"></i> Cambiar / Configurar Clave
                 </button>
             </div>
-
+            
             <label class="text-[10px] text-gray-500 uppercase font-bold mt-4 mb-2 block">Idioma / Language:</label>
             <div class="grid grid-cols-3 gap-2 mb-8">
                 <button onclick="app.changeLang('es')" class="py-2 bg-slate-800 rounded-lg text-xl border border-white/10 hover:bg-slate-700">🇪🇸</button>
@@ -281,7 +304,7 @@
             </div>
 
             <button onclick="app.hardReset()" class="w-full bg-red-800 text-white-force py-3 rounded-lg font-bold text-xs uppercase shadow-lg hover:bg-red-900 transition-colors">⚠️ Borrar Datos</button>
-            <p class="text-[10px] text-center text-gray-500 mt-4">Poké-Master v106.1 Fix</p>
+            <p class="text-[10px] text-center text-gray-500 mt-4">Poké-Master v107.0 Autocomplete</p>
         </div>
     </div>
 
@@ -337,10 +360,10 @@
             let state = {
                 currentP: null, shiny: false, offset: 0, listGenLimit: null, typeFilter: null, collMode: 'captured', collGen: null,
                 lang: localStorage.getItem('lang') || 'es', theme: localStorage.getItem('theme') || 'dark',
-                userApiKey: localStorage.getItem('gemini_api_key') || "", currentTeamIndex: 0, teamAction: '' 
+                userApiKey: localStorage.getItem('gemini_api_key') || "", currentTeamIndex: 0, teamAction: '',
+                pokemonListCache: [] // Cache para autocompletado
             };
 
-            // UTILS DE CREACIÓN DE CARTAS (Definir antes de usar)
             function createCard(p) {
                 const d = document.createElement('div');
                 d.className = "glass-card p-2 flex flex-col items-center cursor-pointer active:scale-95 transition-transform";
@@ -365,12 +388,11 @@
             const gens = [ {id:1,n:"Kanto",s:1,e:151}, {id:2,n:"Johto",s:152,e:251}, {id:3,n:"Hoenn",s:252,e:386}, {id:4,n:"Sinnoh",s:387,e:493}, {id:5,n:"Unova",s:494,e:649}, {id:6,n:"Kalos",s:650,e:721}, {id:7,n:"Alola",s:722,e:809}, {id:8,n:"Galar",s:810,e:905}, {id:9,n:"Paldea",s:906,e:1025} ];
             
             const txts = {
-                es: { wild:"¡ENCUENTRO SALVAJE!", tap:"Toca para analizar", other:"Buscar Otro", scan:"Scanner", team:"Equipo", list:"Lista", coll:"Cajas", conf:"Ajustes", cap:"Capturados", fav:"Favoritos", dex:"Pokédex", addTeam:"Añadir a Equipo", remTeam:"Quitar de Equipo", capBtn:"Capturar", relBtn:"Soltar", stat:"Estadísticas", weak:"Debilidades", evo:"Evoluciones", loc:"Avistamientos", ia:"Estrategia IA", all:"TODOS", settings:"Configuración", dl:"Descargar PNG", team_full:"¡Equipo Lleno! (Máx 6)", team_empty:"Este equipo está vacío.", my_team:"Gestión de Equipos" },
-                en: { wild:"WILD ENCOUNTER!", tap:"Tap to analyze", other:"Search Other", scan:"Scanner", team:"Team", list:"Dex", coll:"Storage", conf:"Settings", cap:"Caught", fav:"Favorites", dex:"Pokédex", addTeam:"Add to Team", remTeam:"Remove", capBtn:"Capture", relBtn:"Release", stat:"Stats", weak:"Weaknesses", evo:"Evolutions", loc:"Locations", ia:"AI Strategy", all:"ALL", settings:"Settings", dl:"Download PNG", team_full:"Team Full! (Max 6)", team_empty:"This team is empty.", my_team:"Team Management" },
-                ja: { wild:"野生のポケモン！", tap:"タップして分析", other:"他を探す", scan:"スキャン", team:"チーム", list:"図鑑", coll:"ボックス", conf:"設定", cap:"捕まえた", fav:"お気に入り", dex:"図鑑モード", addTeam:"チームへ", remTeam:"外す", capBtn:"捕まえる", relBtn:"逃がす", stat:"能力", weak:"弱点", evo:"進化", loc:"生息地", ia:"AI戦略", all:"すべて", settings:"設定", dl:"画像を保存", team_full:"チームがいっぱいです", team_empty:"チームは空です。", my_team:"チーム管理" }
+                es: { wild:"¡ENCUENTRO SALVAJE!", tap:"Toca para analizar", other:"Buscar Otro", scan:"Scanner", team:"Equipo", list:"Lista", coll:"Cajas", conf:"Ajustes", cap:"Capturados", fav:"Favoritos", dex:"Pokédex", addTeam:"Añadir a Equipo", remTeam:"Quitar de Equipo", capBtn:"Capturar", relBtn:"Soltar", stat:"Estadísticas", weak:"Debilidades", evo:"Evoluciones", loc:"Avistamientos", ia:"Estrategia IA", all:"TODOS", settings:"Configuración", dl:"Descargar PNG", team_full:"¡Equipo Lleno! (Máx 6)", team_empty:"Este equipo está vacío.", my_team:"Gestión de Equipos", req_api:"Requiere API Key de Gemini" },
+                en: { wild:"WILD ENCOUNTER!", tap:"Tap to analyze", other:"Search Other", scan:"Scanner", team:"Team", list:"Dex", coll:"Storage", conf:"Settings", cap:"Caught", fav:"Favorites", dex:"Pokédex", addTeam:"Add to Team", remTeam:"Remove", capBtn:"Capture", relBtn:"Release", stat:"Stats", weak:"Weaknesses", evo:"Evolutions", loc:"Locations", ia:"AI Strategy", all:"ALL", settings:"Settings", dl:"Download PNG", team_full:"Team Full! (Max 6)", team_empty:"This team is empty.", my_team:"Team Management", req_api:"Gemini API Key Required" },
+                ja: { wild:"野生のポケモン！", tap:"タップして分析", other:"他を探す", scan:"スキャン", team:"チーム", list:"図鑑", coll:"ボックス", conf:"設定", cap:"捕まえた", fav:"お気に入り", dex:"図鑑モード", addTeam:"チームへ", remTeam:"外す", capBtn:"捕まえる", relBtn:"逃がす", stat:"能力", weak:"弱点", evo:"進化", loc:"生息地", ia:"AI戦略", all:"すべて", settings:"設定", dl:"画像を保存", team_full:"チームがいっぱいです", team_empty:"チームは空です。", my_team:"チーム管理", req_api:"Gemini APIキーが必要です" }
             };
 
-            // INIT
             function init() {
                 applyTheme();
                 renderFilters();
@@ -379,6 +401,7 @@
                 loadMoreList(); 
                 renderTeam();
                 renderColl();
+                cacheAllNames(); // Carga silenciosa para autocompletado
                 
                 if(!state.userApiKey) setTimeout(() => openApiModal(), 1500);
                 
@@ -395,19 +418,13 @@
             function nav(view) {
                 document.querySelectorAll('.view-section').forEach(el => el.classList.add('hidden'));
                 document.getElementById(`view-${view}`).classList.remove('hidden');
-                
                 document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('active'));
                 document.getElementById(`nav-${view}`).classList.add('active');
-                
                 if(view === 'collection') renderColl();
                 if(view === 'team') renderTeam();
                 window.scrollTo(0,0);
             }
 
-            // --- MULTI-EQUIPO ---
-            function getCurrentTeam() { return teams[state.currentTeamIndex]; }
-            function saveTeams() { localStorage.setItem('teams', JSON.stringify(teams)); }
-            
             function openTeamInput(action) {
                 state.teamAction = action;
                 document.getElementById('team-modal').classList.remove('hidden');
@@ -419,7 +436,6 @@
             function confirmTeamAction() {
                 const name = document.getElementById('team-input-name').value.trim();
                 if(!name) return showToast("Escribe un nombre.");
-                
                 if(state.teamAction === 'new') {
                     teams.push({ id: Date.now(), name: name, members: [] });
                     state.currentTeamIndex = teams.length - 1;
@@ -430,10 +446,8 @@
                 }
                 closeTeamModal();
             }
-            
             function createNewTeam() { openTeamInput('new'); }
             function renameCurrentTeam() { openTeamInput('rename'); }
-            
             function deleteCurrentTeam() {
                 if(teams.length <= 1) return showToast("Debes tener al menos un equipo.");
                 if(confirm("¿Borrar este equipo permanentemente?")) {
@@ -442,29 +456,20 @@
                     saveTeams(); renderTeam();
                 }
             }
-            
-            function nextTeam() {
-                state.currentTeamIndex = (state.currentTeamIndex + 1) % teams.length;
-                renderTeam();
-            }
-            
-            function prevTeam() {
-                state.currentTeamIndex = (state.currentTeamIndex - 1 + teams.length) % teams.length;
-                renderTeam();
-            }
+            function nextTeam() { state.currentTeamIndex = (state.currentTeamIndex + 1) % teams.length; renderTeam(); }
+            function prevTeam() { state.currentTeamIndex = (state.currentTeamIndex - 1 + teams.length) % teams.length; renderTeam(); }
+            function getCurrentTeam() { return teams[state.currentTeamIndex]; }
+            function saveTeams() { localStorage.setItem('teams', JSON.stringify(teams)); }
             
             async function renderTeam() {
                 const team = getCurrentTeam();
                 document.getElementById('team-name-display').innerText = team.name;
                 document.getElementById('team-count-display').innerText = `${team.members.length} / 6 Pokémon`;
-                
                 const grid = document.getElementById('team-grid');
                 const empty = document.getElementById('team-empty');
                 grid.innerHTML = '';
-                
                 if (team.members.length === 0) { empty.classList.remove('hidden'); return; }
                 empty.classList.add('hidden');
-
                 for(const p of team.members) {
                     let weakHtml = '';
                     if(p.types) {
@@ -474,37 +479,16 @@
                     grid.innerHTML += `<div class="glass-card p-3 flex gap-4 items-center relative"><img src="${p.img}" class="w-16 h-16 object-contain cursor-pointer" onclick="app.fetchPokemon('${p.name}')"><div class="flex-grow"><h3 class="font-bold capitalize">${p.name}</h3><div class="flex flex-wrap gap-1 mt-1">${weakHtml || '<span class="text-[8px] text-gray-500">Cargando...</span>'}</div></div><button onclick="app.remTeam(${p.id})" class="text-red-500 p-2"><i class="fas fa-times"></i></button></div>`;
                 }
             }
-
             function toggleTeam() {
                 if(!state.currentP) return;
                 const p = state.currentP;
                 const team = getCurrentTeam();
-                
-                if(team.members.some(x => x.id === p.id)) {
-                    team.members = team.members.filter(x => x.id !== p.id);
-                } else {
-                    if(team.members.length >= 6) return showToast(txts[state.lang].team_full);
-                    team.members.push({
-                        id: p.id, 
-                        name: p.name, 
-                        img: p.sprites.other['official-artwork'].front_default,
-                        types: p.types // Guardamos tipos para analisis offline
-                    });
-                }
-                saveTeams();
-                updBtn();
-                // Si estamos en vista equipo, refrescar
-                renderTeam();
+                if(team.members.some(x => x.id === p.id)) { team.members = team.members.filter(x => x.id !== p.id); } 
+                else { if(team.members.length >= 6) return showToast(txts[state.lang].team_full); team.members.push({ id: p.id, name: p.name, img: p.sprites.other['official-artwork'].front_default, types: p.types }); }
+                saveTeams(); updBtn(); renderTeam();
             }
-            
-            function remTeam(id) {
-                const team = getCurrentTeam();
-                team.members = team.members.filter(x => x.id !== id);
-                saveTeams();
-                renderTeam();
-            }
+            function remTeam(id) { const team = getCurrentTeam(); team.members = team.members.filter(x => x.id !== id); saveTeams(); renderTeam(); }
 
-            // --- FETCH & SEARCH ---
             async function getJson(url) { try { return await (await fetch(url)).json(); } catch { return null; } }
             async function loadRandom() {
                 const id = Math.floor(Math.random() * 1025) + 1;
@@ -520,64 +504,36 @@
             async function searchManual() { const q = document.getElementById('searchInput').value.trim().toLowerCase(); if(q) fetchPokemon(q); }
             async function fetchPokemon(q) {
                 const p = await getJson(`${API}pokemon/${q}`);
-                if(p) { const [sp, locs] = await Promise.all([ getJson(p.species.url), getJson(`${API}pokemon/${p.id}/encounters`) ]); renderDetail(p, sp, locs); nav('analyzer'); } else showToast("No encontrado.");
+                if(p) { const [sp, locs] = await Promise.all([ getJson(p.species.url), getJson(`${API}pokemon/${p.id}/encounters`) ]); renderDetail(p, sp, locs); nav('analyzer'); hideSuggestions(); } else showToast("No encontrado.");
             }
 
-            // --- RENDER DETAIL ---
             function renderDetail(p, sp, locs) {
                 state.currentP = p; state.shiny = false;
                 document.getElementById('result-card').classList.remove('hidden');
-                
                 const img = p.sprites.other['official-artwork'].front_default || p.sprites.front_default;
                 document.getElementById('det-img').src = img;
-                
                 document.getElementById('det-name').innerText = getLocName(sp);
                 document.getElementById('det-id').innerText = `#${p.id}`;
-                
                 const tDiv = document.getElementById('det-types'); tDiv.innerHTML = '';
-                p.types.forEach(t => {
-                    const col = typeCols[t.type.name] || '#666';
-                    const name = state.lang === 'es' ? (typeNamesEs[t.type.name] || t.type.name) : t.type.name;
-                    tDiv.innerHTML += `<span class="type-badge" style="background-color:${col}">${name}</span>`;
-                });
-                setBg(p.types[0].type.name);
-                applyBtnColor(p.types[0].type.name);
-
+                p.types.forEach(t => { const col = typeCols[t.type.name] || '#666'; const name = state.lang === 'es' ? (typeNamesEs[t.type.name] || t.type.name) : t.type.name; tDiv.innerHTML += `<span class="type-badge" style="background-color:${col}">${name}</span>`; });
+                setBg(p.types[0].type.name); applyBtnColor(p.types[0].type.name);
                 if(sp) {
                     const ent = sp.flavor_text_entries.find(e => e.language.name === state.lang) || sp.flavor_text_entries.find(e => e.language.name === 'en');
                     document.getElementById('det-desc').innerText = ent ? ent.flavor_text.replace(/\f/g, ' ') : "...";
-                    
-                    const vBox = document.getElementById('varieties-container');
-                    const vCont = document.getElementById('det-varieties');
-                    if(sp.varieties.length > 1) {
-                        vBox.classList.remove('hidden'); vCont.innerHTML = '';
-                        sp.varieties.forEach(v => {
-                            const n = v.pokemon.name.replace(sp.name,'').replace(/-/g,' ').trim() || 'Base';
-                            vCont.innerHTML += `<button onclick="app.fetchPokemon('${v.pokemon.name}')" class="variety-btn">${n}</button>`;
-                        });
-                    } else vBox.classList.add('hidden');
-
+                    const vBox = document.getElementById('varieties-container'); const vCont = document.getElementById('det-varieties');
+                    if(sp.varieties.length > 1) { vBox.classList.remove('hidden'); vCont.innerHTML = ''; sp.varieties.forEach(v => { const n = v.pokemon.name.replace(sp.name,'').replace(/-/g,' ').trim() || 'Base'; vCont.innerHTML += `<button onclick="app.fetchPokemon('${v.pokemon.name}')" class="variety-btn">${n}</button>`; }); } else vBox.classList.add('hidden');
                     fetchEvo(sp.evolution_chain.url);
                 }
-
                 const sDiv = document.getElementById('det-stats'); sDiv.innerHTML = '';
-                p.stats.forEach(s => {
-                    const w = Math.min(100, (s.base_stat/200)*100);
-                    sDiv.innerHTML += `<div class="flex items-center text-xs mb-1"><span class="w-10 uppercase text-gray-400 font-bold">${s.stat.name.substring(0,2)}</span><div class="flex-grow bg-slate-700 h-1.5 rounded-full mx-2"><div class="bg-blue-500 h-1.5 rounded-full" style="width:${w}%"></div></div><span class="w-6 text-right font-bold">${s.base_stat}</span></div>`;
-                });
-
+                p.stats.forEach(s => { const w = Math.min(100, (s.base_stat/200)*100); sDiv.innerHTML += `<div class="flex items-center text-xs mb-1"><span class="w-10 uppercase text-gray-400 font-bold">${s.stat.name.substring(0,2)}</span><div class="flex-grow bg-slate-700 h-1.5 rounded-full mx-2"><div class="bg-blue-500 h-1.5 rounded-full" style="width:${w}%"></div></div><span class="w-6 text-right font-bold">${s.base_stat}</span></div>`; });
                 const lDiv = document.getElementById('det-locs'); lDiv.innerHTML = '';
-                if(locs && locs.length) locs.slice(0,4).forEach(l => lDiv.innerHTML += `<div class="mb-1 capitalize">• ${l.location_area.name.replace(/-/g,' ')}</div>`);
-                else lDiv.innerHTML = "<i class='text-gray-500'>No salvaje.</i>";
-
+                if(locs && locs.length) locs.slice(0,4).forEach(l => lDiv.innerHTML += `<div class="mb-1 capitalize">• ${l.location_area.name.replace(/-/g,' ')}</div>`); else lDiv.innerHTML = "<i class='text-gray-500'>No salvaje.</i>";
                 updBtn();
             }
 
             async function fetchEvo(url) {
-                const d = await getJson(url);
-                if(!d) return;
-                const cDiv = document.getElementById('det-evo'); cDiv.innerHTML = '';
-                let curr = d.chain;
+                const d = await getJson(url); if(!d) return;
+                const cDiv = document.getElementById('det-evo'); cDiv.innerHTML = ''; let curr = d.chain;
                 while(curr) {
                     const id = curr.species.url.split('/')[6];
                     const img = `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${id}.png`;
@@ -586,7 +542,6 @@
                 }
             }
 
-            // --- HELPERS ---
             function openApiModal() { document.getElementById('api-modal').classList.remove('hidden'); if(state.userApiKey) document.getElementById('api-key-input').value = state.userApiKey; }
             function closeApiModal() { document.getElementById('api-modal').classList.add('hidden'); }
             function saveApiKey() { const key = document.getElementById('api-key-input').value.trim(); if(key) { state.userApiKey = key; localStorage.setItem('gemini_api_key', key); closeApiModal(); showToast("Clave guardada."); } else showToast("Inválida."); }
@@ -619,6 +574,56 @@
             function downloadImage() { if(state.currentP) { const a = document.createElement('a'); a.href = document.getElementById('det-img').src; a.download = `poke_${state.currentP.name}.png`; a.click(); } }
             function hardReset() { if(confirm("Reset?")) { localStorage.clear(); location.reload(); } }
             async function calculateDamage(types){const m={};for(const t of types){const d=await getJson(t.type.url);d.damage_relations.double_damage_from.forEach(x=>m[x.name]=(m[x.name]||1)*2);d.damage_relations.half_damage_from.forEach(x=>m[x.name]=(m[x.name]||1)*0.5);d.damage_relations.no_damage_from.forEach(x=>m[x.name]=0);}return m;}
+            
+            // --- AUTOCOMPLETADO ---
+            async function cacheAllNames() {
+                if(state.pokemonListCache.length > 0) return;
+                try {
+                    const res = await fetch(`${API}pokemon?limit=10000`);
+                    const data = await res.json();
+                    state.pokemonListCache = data.results.map(p => p.name);
+                } catch(e) { console.error("Cache fail", e); }
+            }
+            
+            function handleSearchInput() {
+                const input = document.getElementById('searchInput');
+                const val = input.value.trim().toLowerCase();
+                const suggestions = document.getElementById('search-suggestions');
+                
+                if (val.length < 2) {
+                    suggestions.classList.add('hidden');
+                    return;
+                }
+                
+                const matches = state.pokemonListCache.filter(name => name.startsWith(val)).slice(0, 5);
+                
+                if (matches.length > 0) {
+                    suggestions.innerHTML = '';
+                    matches.forEach(name => {
+                        const div = document.createElement('div');
+                        div.className = "suggestion-item text-white text-xs font-bold";
+                        div.innerText = name;
+                        div.onclick = () => {
+                            input.value = name;
+                            suggestions.classList.add('hidden');
+                            fetchPokemon(name);
+                        };
+                        suggestions.appendChild(div);
+                    });
+                    suggestions.classList.remove('hidden');
+                } else {
+                    suggestions.classList.add('hidden');
+                }
+            }
+            
+            // Cerrar sugerencias al hacer click fuera
+            document.addEventListener('click', (e) => {
+                const suggestions = document.getElementById('search-suggestions');
+                const input = document.getElementById('searchInput');
+                if (e.target !== input && e.target !== suggestions) {
+                    suggestions.classList.add('hidden');
+                }
+            });
 
             return {
                 init, nav, loadRandom, goToDetail: ()=>fetchPokemon(state.currentP.name), searchManual, fetchPokemon,
@@ -627,13 +632,19 @@
                 loadMoreList, filterListGen, filterListType,
                 changeLang, toggleTheme, hardReset, toggleShiny, playCry, downloadImage, openApiModal, closeApiModal, saveApiKey,
                 prevTeam, nextTeam, createNewTeam, deleteCurrentTeam, renameCurrentTeam,
-                openTeamInput, closeTeamModal, confirmTeamAction // Agregados para el fix
+                openTeamInput, closeTeamModal, confirmTeamAction,
+                handleSearchInput // Exportado para el evento oninput
             };
         })();
 
         window.onload = app.init;
         const searchInputEl = document.getElementById('searchInput');
-        if (searchInputEl) { searchInputEl.addEventListener('keypress', (e) => { if(e.key === 'Enter') app.searchManual(); }); }
+        if (searchInputEl) {
+            searchInputEl.addEventListener('keypress', (e) => { if(e.key === 'Enter') app.searchManual(); });
+            // Agregar listener para autocompletado
+            searchInputEl.addEventListener('input', app.handleSearchInput);
+        }
+        
         window.onscroll = () => { if(!document.getElementById('view-list').classList.contains('hidden') && (window.innerHeight + window.scrollY) >= document.body.offsetHeight - 200) app.loadMoreList(); };
     </script>
 </body>
