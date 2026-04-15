@@ -98,6 +98,14 @@
         .suggestion-item:hover { background-color: rgba(255,255,255,0.1); }
         body.light-mode .suggestion-item { border-bottom: 1px solid rgba(0,0,0,0.05); }
         body.light-mode .suggestion-item:hover { background-color: rgba(0,0,0,0.05); }
+
+        /* Estilos Markdown AI */
+        .ai-response h1, .ai-response h2, .ai-response h3 { color: #facc15; font-weight: bold; margin-top: 10px; margin-bottom: 5px; }
+        .ai-response ul { list-style-type: disc; padding-left: 20px; margin-bottom: 10px; }
+        .ai-response p { margin-bottom: 10px; }
+        .ai-response strong { color: #fff; }
+        body.light-mode .ai-response strong { color: #000; }
+        body.light-mode .ai-response h1, body.light-mode .ai-response h2, body.light-mode .ai-response h3 { color: #d97706; }
     </style>
 </head>
 <body class="pb-24 select-none">
@@ -114,7 +122,7 @@
     <!-- Barra de Estado -->
     <div id="status-bar" class="fixed top-0 left-0 w-full bg-black/60 z-50 px-4 py-1 flex justify-between items-center text-[10px] text-gray-400 backdrop-blur-sm">
         <span id="connection-status" class="text-green-400">● En línea</span>
-        <span>v107.0 Auto-Suggest</span>
+        <span>v108.0 Champions Meta</span>
     </div>
 
     <!-- VISTA: HOME -->
@@ -124,11 +132,7 @@
             
             <div onclick="app.goToDetail()" class="relative cursor-pointer mb-8 group active:scale-95 transition-transform">
                 <div class="absolute inset-0 bg-white/10 rounded-full blur-2xl group-hover:bg-white/20 transition-all"></div>
-                <!-- Imagen con Fallback y Error Handler -->
-                <img id="home-img" src="" 
-                     onerror="this.src='https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/poke-ball.png'; this.classList.add('opacity-50');"
-                     class="w-72 h-72 object-contain relative z-10 drop-shadow-2xl animate-float">
-                
+                <img id="home-img" src="" onerror="this.src='https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/poke-ball.png'; this.classList.add('opacity-50');" class="w-72 h-72 object-contain relative z-10 drop-shadow-2xl animate-float">
                 <div class="mt-4 glass-card px-4 py-2 border border-white/20">
                     <p id="txt-tap-analyze" class="text-[10px] text-gray-300 uppercase tracking-widest font-bold">Toca para analizar</p>
                 </div>
@@ -153,7 +157,6 @@
         <div class="glass-card p-2 flex gap-2 mb-4 sticky top-4 z-40 bg-slate-900/80 backdrop-blur-xl border-slate-700 shadow-xl relative">
             <div class="relative flex-grow">
                 <input type="text" id="searchInput" placeholder="Nombre o ID..." class="bg-transparent w-full outline-none px-2 text-sm font-bold placeholder-gray-500 text-white" autocomplete="off">
-                <!-- SUGERENCIAS -->
                 <div id="search-suggestions" class="hidden absolute top-full left-0 w-full mt-2 rounded-xl shadow-xl max-h-48 overflow-y-auto z-50"></div>
             </div>
             
@@ -196,7 +199,7 @@
                 </div>
 
                 <button onclick="app.askAI()" class="w-full bg-gradient-to-r from-indigo-600 to-purple-600 py-3 rounded-xl text-xs font-bold uppercase mb-4 shadow-lg border border-white/20 hover:brightness-110 transition-all text-white-force">
-                    <i class="fas fa-brain mr-2"></i> <span id="txt-strategy">Estrategia IA</span>
+                    <i class="fas fa-brain mr-2"></i> <span id="txt-strategy">Estrategia Individual</span>
                 </button>
                 
                 <div class="w-full bg-black/30 p-3 rounded-lg mb-4 text-center border border-white/5">
@@ -228,13 +231,8 @@
     <!-- VISTA: LISTA (ENCICLOPEDIA) -->
     <div id="view-list" class="view-section hidden pt-12 px-4 pb-24">
         <h2 id="txt-encyclopedia" class="header-font text-xl text-blue-400 mb-4 text-center">ENCICLOPEDIA</h2>
-        
-        <!-- Filtros Generación -->
         <div id="gen-filters-list" class="flex overflow-x-auto gap-2 pb-4 mb-2 no-scrollbar px-1"></div>
-        
-        <!-- Filtros Tipo -->
         <div id="type-filters-list" class="flex flex-wrap justify-center gap-1 pb-4 mb-2"></div>
-
         <div id="list-grid" class="grid grid-cols-3 gap-2"></div>
         <button onclick="app.loadMoreList()" id="btn-load-more" class="w-full mt-6 py-4 bg-slate-800 rounded-xl font-bold text-xs uppercase text-gray-400 border border-slate-700 hover:bg-slate-700 transition-colors">Cargar Más...</button>
         <div id="list-loader" class="hidden justify-center mt-4"><div class="loading-spinner"></div></div>
@@ -259,7 +257,6 @@
     <div id="view-team" class="view-section hidden pt-12 px-4 pb-24">
         <h2 id="txt-my-team" class="header-font text-xl text-orange-400 mb-4 text-center">GESTIÓN DE EQUIPOS</h2>
         
-        <!-- Selector de Equipo -->
         <div class="flex items-center justify-between bg-slate-900 p-2 rounded-xl border border-slate-700 mb-6">
             <button onclick="app.prevTeam()" class="text-gray-400 hover:text-white px-3 text-2xl"><i class="fas fa-chevron-left"></i></button>
             <div class="text-center flex-grow">
@@ -269,12 +266,16 @@
             <button onclick="app.nextTeam()" class="text-gray-400 hover:text-white px-3 text-2xl"><i class="fas fa-chevron-right"></i></button>
         </div>
 
-        <!-- Acciones Equipo -->
         <div class="flex gap-2 mb-4 justify-center">
             <button onclick="app.openTeamInput('new')" class="px-4 py-2 bg-blue-600 rounded-lg text-xs font-bold text-white-force hover:bg-blue-700"><i class="fas fa-plus mr-1"></i> Nuevo</button>
             <button onclick="app.openTeamInput('rename')" class="px-4 py-2 bg-slate-700 rounded-lg text-xs font-bold text-gray-300 hover:text-white"><i class="fas fa-edit mr-1"></i> Editar</button>
             <button onclick="app.deleteCurrentTeam()" class="px-4 py-2 bg-red-800 rounded-lg text-xs font-bold text-white-force hover:bg-red-900"><i class="fas fa-trash mr-1"></i> Borrar</button>
         </div>
+
+        <!-- NUEVO BOTÓN: LABORATORIO CHAMPIONS -->
+        <button onclick="app.analyzeChampionsTeam()" class="w-full mb-6 bg-gradient-to-r from-yellow-600 to-orange-600 py-3 rounded-xl font-bold text-white-force shadow-[0_0_15px_rgba(234,179,8,0.3)] border border-yellow-400 active:scale-95 transition-transform flex items-center justify-center">
+            <i class="fas fa-trophy mr-2 text-xl"></i> Laboratorio "Champions"
+        </button>
 
         <div id="team-grid" class="flex flex-col gap-3"></div>
         <p id="team-empty" class="text-center text-gray-500 mt-10 italic hidden">Este equipo está vacío.</p>
@@ -304,7 +305,7 @@
             </div>
 
             <button onclick="app.hardReset()" class="w-full bg-red-800 text-white-force py-3 rounded-lg font-bold text-xs uppercase shadow-lg hover:bg-red-900 transition-colors">⚠️ Borrar Datos</button>
-            <p class="text-[10px] text-center text-gray-500 mt-4">Poké-Master v107.0 Autocomplete</p>
+            <p class="text-[10px] text-center text-gray-500 mt-4">Poké-Master v108.0 Champions Meta</p>
         </div>
     </div>
 
@@ -329,14 +330,14 @@
         </div>
     </div>
 
-    <!-- MODAL IA -->
-    <div id="modal-ai" class="hidden fixed inset-0 z-[10000] flex items-center justify-center p-4">
-        <div class="glass-card w-full max-w-md max-h-[80vh] flex flex-col p-4 border border-purple-500">
-            <div class="flex justify-between items-center mb-4 border-b border-white/10 pb-2">
-                <h3 class="header-font text-yellow-400">Estrategia Táctica</h3>
-                <button onclick="document.getElementById('modal-ai').classList.add('hidden')"><i class="fas fa-times text-xl"></i></button>
+    <!-- MODAL IA (Reutilizable para Estrategia individual y Team Champions) -->
+    <div id="modal-ai" class="hidden fixed inset-0 z-[10000] flex items-center justify-center p-4 backdrop-blur-sm bg-black/80">
+        <div class="glass-card w-full max-w-md max-h-[85vh] flex flex-col p-5 border border-purple-500 shadow-[0_0_20px_rgba(168,85,247,0.3)]">
+            <div class="flex justify-between items-center mb-4 border-b border-white/10 pb-3">
+                <h3 id="modal-ai-title" class="header-font text-yellow-400 text-lg flex items-center gap-2">Estrategia</h3>
+                <button onclick="document.getElementById('modal-ai').classList.add('hidden')"><i class="fas fa-times text-xl text-gray-400 hover:text-white"></i></button>
             </div>
-            <div id="ai-content" class="overflow-y-auto text-sm text-gray-300 h-64 leading-relaxed ai-response">Cargando...</div>
+            <div id="ai-content" class="overflow-y-auto text-sm text-gray-300 h-72 leading-relaxed ai-response">Cargando...</div>
         </div>
     </div>
 
@@ -361,7 +362,7 @@
                 currentP: null, shiny: false, offset: 0, listGenLimit: null, typeFilter: null, collMode: 'captured', collGen: null,
                 lang: localStorage.getItem('lang') || 'es', theme: localStorage.getItem('theme') || 'dark',
                 userApiKey: localStorage.getItem('gemini_api_key') || "", currentTeamIndex: 0, teamAction: '',
-                pokemonListCache: [] // Cache para autocompletado
+                pokemonListCache: []
             };
 
             function createCard(p) {
@@ -401,7 +402,7 @@
                 loadMoreList(); 
                 renderTeam();
                 renderColl();
-                cacheAllNames(); // Carga silenciosa para autocompletado
+                cacheAllNames();
                 
                 if(!state.userApiKey) setTimeout(() => openApiModal(), 1500);
                 
@@ -506,6 +507,7 @@
                 const p = await getJson(`${API}pokemon/${q}`);
                 if(p) { const [sp, locs] = await Promise.all([ getJson(p.species.url), getJson(`${API}pokemon/${p.id}/encounters`) ]); renderDetail(p, sp, locs); nav('analyzer'); hideSuggestions(); } else showToast("No encontrado.");
             }
+            function hideSuggestions() { document.getElementById('search-suggestions').classList.add('hidden'); }
 
             function renderDetail(p, sp, locs) {
                 state.currentP = p; state.shiny = false;
@@ -547,8 +549,88 @@
             function saveApiKey() { const key = document.getElementById('api-key-input').value.trim(); if(key) { state.userApiKey = key; localStorage.setItem('gemini_api_key', key); closeApiModal(); showToast("Clave guardada."); } else showToast("Inválida."); }
             function triggerCamera() { document.getElementById('camInput').click(); }
             function triggerGallery() { document.getElementById('galInput').click(); }
-            function handleImage(e) { if(!state.userApiKey) { showToast(txts[state.lang].req_api||"Requiere API Key"); openApiModal(); return; } const f = e.target.files[0]; if(!f) return; const r = new FileReader(); r.onload = async (ev) => { document.getElementById('ai-loading').classList.remove('hidden'); document.getElementById('preview-img').src = ev.target.result; document.getElementById('result-card').classList.add('hidden'); try { const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${state.userApiKey}`, { method: 'POST', body: JSON.stringify({ contents: [{ parts: [{ text: "Pokemon Name Only (1 word):" }, { inlineData: { mimeType: "image/png", data: ev.target.result.split(',')[1] } }] }] }) }); const d = await res.json(); fetchPokemon(d.candidates[0].content.parts[0].text.trim().toLowerCase().replace(/[^a-z]/g, '')); } catch(err) { showToast("Error IA"); openApiModal(); } finally { document.getElementById('ai-loading').classList.add('hidden'); } }; r.readAsDataURL(f); }
-            async function askAI() { if(!state.currentP) return; if(!state.userApiKey) { showToast("Requiere API Key"); openApiModal(); return; } document.getElementById('modal-ai').classList.remove('hidden'); document.getElementById('ai-content').innerHTML = "Pensando..."; try { const p = `Estrategia breve para ${state.currentP.name}. Rol, Objeto, Moveset. Idioma: ${state.lang}`; const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${state.userApiKey}`, { method: 'POST', body: JSON.stringify({ contents: [{ parts: [{ text: p }] }] }) }); const d = await res.json(); document.getElementById('ai-content').innerHTML = marked.parse(d.candidates[0].content.parts[0].text); } catch(e) { document.getElementById('ai-content').innerText = "Error IA."; } }
+            function handleImage(e) { if(!state.userApiKey) { showToast(txts[state.lang].req_api||"Requiere API Key"); openApiModal(); return; } const f = e.target.files[0]; if(!f) return; const r = new FileReader(); r.onload = async (ev) => { document.getElementById('ai-loading').classList.remove('hidden'); document.getElementById('preview-img').src = ev.target.result; document.getElementById('result-card').classList.add('hidden'); try { const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${state.userApiKey}`, { method: 'POST', body: JSON.stringify({ contents: [{ parts: [{ text: "Pokemon Name Only (1 word):" }, { inlineData: { mimeType: "image/png", data: ev.target.result.split(',')[1] } }] }] }) }); const d = await res.json(); fetchPokemon(d.candidates[0].content.parts[0].text.trim().toLowerCase().replace(/[^a-z]/g, '')); } catch(err) { showToast("Error IA"); openApiModal(); } finally { document.getElementById('ai-loading').classList.add('hidden'); } }; r.readAsDataURL(f); }
+            
+            // IA ESTRATEGIA INDIVIDUAL
+            async function askAI() { 
+                if(!state.currentP) return; 
+                if(!state.userApiKey) { showToast("Requiere API Key"); openApiModal(); return; } 
+                
+                document.getElementById('modal-ai').classList.remove('hidden'); 
+                document.getElementById('modal-ai-title').innerHTML = '<i class="fas fa-brain text-purple-400"></i> Análisis Individual';
+                document.getElementById('ai-content').innerHTML = "<div class='text-center mt-10'><div class='loading-spinner mx-auto mb-4 border-purple-500'></div><p class='text-purple-400 animate-pulse'>Pensando...</p></div>"; 
+                
+                try { 
+                    const p = `Estrategia competitiva breve para ${state.currentP.name}. Sugiere: Rol principal, Objeto recomendado, Moveset de 4 ataques. Usa viñetas y negritas. Idioma: ${state.lang}`; 
+                    
+                    let res, d;
+                    let delay = 1000;
+                    for (let i = 0; i < 5; i++) {
+                        res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${state.userApiKey}`, { method: 'POST', body: JSON.stringify({ contents: [{ parts: [{ text: p }] }] }) }); 
+                        d = await res.json();
+                        
+                        if (res.ok && d.candidates) break;
+                        if (res.status === 400 && d.error && d.error.message.toLowerCase().includes("key")) throw new Error("API Key inválida o caducada.");
+                        
+                        if (i < 4) { await new Promise(r => setTimeout(r, delay)); delay *= 2; }
+                        else throw new Error(d.error?.message || "Servidor saturado, intente más tarde.");
+                    }
+
+                    document.getElementById('ai-content').innerHTML = marked.parse(d.candidates[0].content.parts[0].text); 
+                } catch(e) { 
+                    document.getElementById('ai-content').innerHTML = `<p class="text-red-400 font-bold"><i class="fas fa-exclamation-triangle"></i> Error IA:</p><p class="text-xs text-gray-300 mt-2">${e.message}</p><button onclick="app.openApiModal()" class="mt-4 px-4 py-2 bg-slate-700 rounded-lg text-xs hover:bg-slate-600 text-white-force border border-slate-500">Revisar API Key</button>`;
+                } 
+            }
+
+            // NUEVO: IA LABORATORIO CHAMPIONS (META DE EQUIPO)
+            async function analyzeChampionsTeam() {
+                const team = getCurrentTeam();
+                if(team.members.length === 0) return showToast("El equipo está vacío");
+                if(!state.userApiKey) { showToast("Requiere API Key"); openApiModal(); return; }
+
+                const names = team.members.map(p => p.name).join(', ');
+                
+                document.getElementById('modal-ai').classList.remove('hidden');
+                document.getElementById('modal-ai-title').innerHTML = '<i class="fas fa-trophy text-yellow-400"></i> Meta Champions';
+                document.getElementById('ai-content').innerHTML = "<div class='text-center mt-10'><div class='loading-spinner mx-auto mb-4 border-yellow-500'></div><p class='text-yellow-400 font-bold animate-pulse'>Analizando Sinergia Competitiva...</p></div>";
+
+                try {
+                    const prompt = `Actúa como un Coach Experto del nuevo juego "Pokémon Champions" (enfocado 100% en combates competitivos, VGC y sinergia).
+                    Evalúa este equipo exacto: ${names}.
+                    
+                    Por favor, analiza brevemente:
+                    1. Sinergia Defensiva/Ofensiva del equipo (¿Se cubren bien?).
+                    2. Debilidades graves (¿Qué tipo o Pokémon específico los destroza?).
+                    3. Roles recomendados para estos Pokémon en el meta actual.
+                    4. Un consejo final para jugar con este equipo en Ranked.
+                    
+                    Sé directo, profesional pero con tono gamer. Usa viñetas y negritas para facilitar la lectura. Idioma: ${state.lang}`;
+
+                    let res, d;
+                    let delay = 1000;
+                    for (let i = 0; i < 5; i++) {
+                        res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${state.userApiKey}`, {
+                            method: 'POST',
+                            body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+                        });
+                        d = await res.json();
+                        
+                        if (res.ok && d.candidates) break;
+                        
+                        // Si el error es de clave inválida, no seguir reintentando.
+                        if (res.status === 400 && d.error && d.error.message.toLowerCase().includes("key")) {
+                            throw new Error("API Key inválida. Revisa los espacios en blanco o genera una nueva.");
+                        }
+                        
+                        if (i < 4) { await new Promise(r => setTimeout(r, delay)); delay *= 2; }
+                        else throw new Error(d.error?.message || "Sin respuesta del servidor de Google.");
+                    }
+
+                    document.getElementById('ai-content').innerHTML = marked.parse(d.candidates[0].content.parts[0].text);
+                } catch(e) {
+                    document.getElementById('ai-content').innerHTML = `<p class="text-red-400 font-bold"><i class="fas fa-exclamation-triangle"></i> Error al conectar con la IA de Champions:</p><p class="text-xs text-gray-300 mt-2 p-3 bg-black/40 rounded border border-red-500/30">${e.message}</p><button onclick="app.openApiModal()" class="w-full mt-4 px-4 py-3 bg-slate-700 rounded-lg text-xs font-bold hover:bg-slate-600 text-white-force border border-slate-500">Revisar Mi API Key de Gemini</button>`;
+                }
+            }
             
             function renderFilters() { const tf = document.getElementById('type-filters-list'); if(tf) { tf.innerHTML = ''; types.forEach(t => { const name = state.lang === 'es' ? (typeNamesEs[t] || t) : t; tf.innerHTML += `<button onclick="app.filterListType('${t}')" class="px-2 py-1 rounded text-[10px] uppercase font-bold text-black m-0.5" style="background:${typeCols[t]}">${name}</button>`; }); } const gf = document.getElementById('gen-filters-list'); if(gf) { gf.innerHTML = `<button onclick="app.filterListGen(null)" class="px-3 py-1 bg-blue-600 rounded-full text-xs font-bold whitespace-nowrap shadow-md flex-shrink-0 text-white-force"><span id="txt-all-filter">TODOS</span></button>`; gens.forEach(g => gf.innerHTML += `<button onclick="app.filterListGen(${g.id})" class="px-3 py-1 bg-slate-700 rounded-full text-xs font-bold whitespace-nowrap shadow-md flex-shrink-0 text-gray-300">${g.name}</button>`); } }
             async function loadMoreList() { let limit = 20; if(state.listGenLimit && state.offset >= state.listGenLimit.end) return; let url = `${API}pokemon?offset=${state.offset}&limit=${limit}`; if(state.typeFilter) url = `${API}type/${state.typeFilter}`; const d = await getJson(url); if(d) { const grid = document.getElementById('list-grid'); let list = state.typeFilter ? d.pokemon.map(x=>x.pokemon) : d.results; if(state.typeFilter) list = list.slice(state.offset, state.offset+20); list.forEach(i => { const id = parseInt(i.url.split('/')[6]); if(state.listGenLimit && id > state.listGenLimit.end) return; if(id < 10000) grid.appendChild(createCard({name:i.name, id:id, img:`https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${id}.png`})); }); state.offset += 20; } }
@@ -616,7 +698,6 @@
                 }
             }
             
-            // Cerrar sugerencias al hacer click fuera
             document.addEventListener('click', (e) => {
                 const suggestions = document.getElementById('search-suggestions');
                 const input = document.getElementById('searchInput');
@@ -627,13 +708,13 @@
 
             return {
                 init, nav, loadRandom, goToDetail: ()=>fetchPokemon(state.currentP.name), searchManual, fetchPokemon,
-                triggerCamera, triggerGallery, handleImage, askAI,
+                triggerCamera, triggerGallery, handleImage, askAI, analyzeChampionsTeam,
                 toggleTeam, toggleCollection, toggleFav, remTeam, setCollMode, setCollGen: id => { state.collGen = gens.find(g=>g.id===id); renderColl(); }, 
                 loadMoreList, filterListGen, filterListType,
                 changeLang, toggleTheme, hardReset, toggleShiny, playCry, downloadImage, openApiModal, closeApiModal, saveApiKey,
                 prevTeam, nextTeam, createNewTeam, deleteCurrentTeam, renameCurrentTeam,
                 openTeamInput, closeTeamModal, confirmTeamAction,
-                handleSearchInput // Exportado para el evento oninput
+                handleSearchInput
             };
         })();
 
@@ -641,7 +722,6 @@
         const searchInputEl = document.getElementById('searchInput');
         if (searchInputEl) {
             searchInputEl.addEventListener('keypress', (e) => { if(e.key === 'Enter') app.searchManual(); });
-            // Agregar listener para autocompletado
             searchInputEl.addEventListener('input', app.handleSearchInput);
         }
         
